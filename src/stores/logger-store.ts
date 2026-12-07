@@ -52,6 +52,8 @@ export interface LoggerState {
   isCommandPaletteOpen: boolean;
   isOnboardingOpen: boolean;
   syncAuthLocked: boolean;
+  foodBasket: FoodLogEntry[];
+  todayIso: string;
   openSheet: (sheet: LogSheetType, mealSlot?: string) => void;
   closeSheet: () => void;
   setSearchInitialQuery: (query: string) => void;
@@ -69,6 +71,10 @@ export interface LoggerState {
   openOnboarding: () => void;
   closeOnboarding: () => void;
   setSyncAuthLocked: (locked: boolean) => void;
+  addToBasket: (entry: FoodLogEntry) => void;
+  removeFromBasket: (id: string) => void;
+  clearBasket: () => void;
+  rollToToday: () => void;
 }
 
 export function getTodayIsoDate(): string {
@@ -113,6 +119,8 @@ export const useLoggerStore = create<LoggerState>((set) => ({
   isCommandPaletteOpen: false,
   isOnboardingOpen: false,
   syncAuthLocked: false,
+  foodBasket: [],
+  todayIso: getTodayIsoDate(),
   openSheet: (sheet, mealSlot) =>
     set((state) => ({
       activeSheet: sheet,
@@ -157,4 +165,17 @@ export const useLoggerStore = create<LoggerState>((set) => ({
   openOnboarding: () => set({ isOnboardingOpen: true }),
   closeOnboarding: () => set({ isOnboardingOpen: false }),
   setSyncAuthLocked: (locked) => set({ syncAuthLocked: locked }),
+  addToBasket: (entry) => set((state) => ({ foodBasket: [...state.foodBasket, entry] })),
+  removeFromBasket: (id) => set((state) => ({ foodBasket: state.foodBasket.filter((e) => e.id !== id) })),
+  clearBasket: () => set({ foodBasket: [] }),
+  rollToToday: () =>
+    set((state) => {
+      const today = getTodayIsoDate();
+      if (today === state.todayIso) {
+        return state;
+      }
+
+      const wasOnToday = state.activeDate === state.todayIso;
+      return wasOnToday ? { todayIso: today, activeDate: today, dateDirection: null } : { todayIso: today };
+    }),
 }));

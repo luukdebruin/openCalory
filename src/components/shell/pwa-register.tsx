@@ -39,9 +39,9 @@ export function PwaRegister() {
       <aside
         role="status"
         aria-live="polite"
-        className="px-3 py-1 rounded-full bg-zinc-800/95 text-zinc-300 text-xs font-medium border border-zinc-700/60 shadow-md backdrop-blur-sm flex items-center gap-2 select-none transition-all whitespace-nowrap"
+        className="px-3 py-1 rounded-full bg-surface-elevated/95 text-muted-foreground text-xs font-medium border border-border shadow-md backdrop-blur-sm flex items-center gap-2 select-none transition-all whitespace-nowrap"
       >
-        <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse" />
+        <span aria-hidden="true" className="w-1.5 h-1.5 rounded-full bg-macro-fat motion-safe:animate-pulse" />
         <span>Offline Mode — Local storage &amp; 2,500 staples active</span>
       </aside>
     </div>

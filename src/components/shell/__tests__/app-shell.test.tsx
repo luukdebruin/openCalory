@@ -340,11 +340,11 @@ describe('AppShell', () => {
     expect(settingsLink).toHaveAttribute('href', '/settings');
   });
 
-  it('renders top-right Settings link (/settings) on /, /log, and /recipes headers and keeps Quick Search Strip only on / and /log', () => {
+  it('renders top-right Settings link (/settings) on /, /log, and /recipes headers without a floating search strip', () => {
     const pages = [
-      { name: 'Dashboard', node: <HomePage />, path: '/', hasSearchStrip: true },
-      { name: 'Food Log', node: <LogPage />, path: '/log', hasSearchStrip: true },
-      { name: 'Recipes', node: <RecipesPage />, path: '/recipes', hasSearchStrip: false },
+      { name: 'Dashboard', node: <HomePage />, path: '/' },
+      { name: 'Food Log', node: <LogPage />, path: '/log' },
+      { name: 'Recipes', node: <RecipesPage />, path: '/recipes' },
     ];
 
     for (const page of pages) {
@@ -353,12 +353,7 @@ describe('AppShell', () => {
       const settingsLink = screen.getByRole('link', { name: /^settings$/i });
       expect(settingsLink).toHaveAttribute('href', '/settings');
 
-      const searchStripBtn = screen.queryByRole('button', { name: /search for a food/i });
-      if (page.hasSearchStrip) {
-        expect(searchStripBtn).toBeInTheDocument();
-      } else {
-        expect(searchStripBtn).not.toBeInTheDocument();
-      }
+      expect(screen.queryByRole('button', { name: /search for a food/i })).not.toBeInTheDocument();
       unmount();
     }
   });

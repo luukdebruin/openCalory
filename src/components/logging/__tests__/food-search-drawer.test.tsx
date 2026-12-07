@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto';
 import { describe, test, expect, beforeEach, vi, afterEach } from 'vitest';
-import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, act, within } from '@testing-library/react';
 import { db } from '@/lib/db/opencalory-db';
 import { useLoggerStore } from '@/stores/logger-store';
 import { FoodSearchDrawer, clearOnlineSearchCache } from '../food-search-drawer';
@@ -187,6 +187,10 @@ const fiveEggCatalogMatches: FoodItem[] = [
   },
 ];
 
+function rowNames(): string[] {
+  return Array.from(document.querySelectorAll('.food-search-row')).map((row) => row.querySelector('p')?.textContent ?? '');
+}
+
 describe('FoodSearchDrawer component', () => {
   beforeEach(async () => {
     clearOnlineSearchCache();
@@ -213,6 +217,7 @@ describe('FoodSearchDrawer component', () => {
       activeSheet: null,
       undoToast: null,
       searchInitialQuery: '',
+      foodBasket: [],
     });
   });
 
@@ -224,7 +229,7 @@ describe('FoodSearchDrawer component', () => {
     render(<FoodSearchDrawer open date="2026-11-14" mealSlot="lunch" onClose={() => {}} />);
 
     expect(screen.getByTestId('food-search-drawer')).toBeInTheDocument();
-    expect(screen.getByPlaceholderText(/search foods, brands, or staples/i)).toBeInTheDocument();
+    expect(screen.getByPlaceholderText(/search for a food/i)).toBeInTheDocument();
     expect(clientCatalog.initClientCatalog).toHaveBeenCalled();
 
     await waitFor(() => {
@@ -466,7 +471,7 @@ describe('FoodSearchDrawer component', () => {
       expect.any(Object)
     );
     expect(screen.getAllByText('Whole Egg (Raw)')).toHaveLength(1);
-    expect(screen.getByText('Branded')).toBeInTheDocument();
+    expect(screen.getByText(/^Vital Farms • /)).toBeInTheDocument();
 
     // Selecting "Whole Egg (Raw)" defaults to natural household unit (1 large) with g & oz selectable
     fireEvent.click(screen.getByText('Whole Egg (Raw)'));
@@ -582,25 +587,18 @@ describe('FoodSearchDrawer component', () => {
 
     render(<FoodSearchDrawer open date="2026-11-20" mealSlot="breakfast" onClose={() => {}} />);
 
-    // Recents tab resolves staple:323604 -> Whole Egg (Raw) with no duplicate and preserves Last: 3 large
+    // staple:323604 resolves to Whole Egg (Raw): one favorites tile, one list row, last portion 3 large
     await waitFor(() => {
-      expect(screen.getByText('Whole Egg (Raw)')).toBeInTheDocument();
-      expect(screen.queryByText('Egg, whole, raw, fresh')).not.toBeInTheDocument();
+      expect(rowNames()).toContain('Whole Egg (Raw)');
+      expect(screen.queryAllByText('Egg, whole, raw, fresh')).toHaveLength(0);
     });
-    expect(screen.getAllByText('Whole Egg (Raw)')).toHaveLength(1);
-    expect(screen.getByText(/last: 3 large/i)).toBeInTheDocument();
+    expect(rowNames().filter((name) => name === 'Whole Egg (Raw)')).toHaveLength(1);
+    const favorites = screen.getByRole('list', { name: /favorite foods/i });
+    expect(within(favorites).getAllByText('Whole Egg (Raw)')).toHaveLength(1);
+    expect(screen.getByText('3 large (150 g)')).toBeInTheDocument();
 
-    // Frequent tab also has single deduplicated Whole Egg (Raw)
-    fireEvent.click(screen.getByRole('tab', { name: /frequent/i }));
-    expect(screen.getAllByText('Whole Egg (Raw)')).toHaveLength(1);
-
-    // Pinned tab also has single deduplicated Whole Egg (Raw) with Last: 3 large
-    fireEvent.click(screen.getByRole('tab', { name: /pinned/i }));
-    expect(screen.getAllByText('Whole Egg (Raw)')).toHaveLength(1);
-    expect(screen.getByText(/last: 3 large/i)).toBeInTheDocument();
-
-    // Clicking the resolved item opens portion editor with preserved 3 large and servingOptions
-    fireEvent.click(screen.getByText('Whole Egg (Raw)'));
+    // Opening the favorite keeps the 3 large portion and serving options
+    fireEvent.click(within(favorites).getByText('Whole Egg (Raw)'));
     expect(screen.getByLabelText(/portion amount/i)).toHaveValue(3);
     expect(screen.getByLabelText(/portion unit/i)).toHaveValue('large');
     expect(screen.getByRole('button', { name: 'g' })).toBeInTheDocument();
@@ -731,6 +729,27 @@ describe('FoodSearchDrawer component', () => {
     expect(logged.unit).toBe('pcs');
     expect(logged.nutritionSnapshot.calories).toBe(620);
     expect(handleClose).toHaveBeenCalled();
+  });
+
+  test('logs once on a rapid double click', async () => {
+    render(<FoodSearchDrawer open date="2026-11-14" mealSlot="breakfast" onClose={() => {}} />);
+
+    await waitFor(() => {
+      expect(screen.getByText('Egg McMuffin')).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByText('Egg McMuffin'));
+    expect(screen.getByLabelText(/portion unit/i)).toHaveAttribute('readonly');
+
+    const logBtn = screen.getByRole('button', { name: /log food/i });
+    fireEvent.click(logBtn);
+    fireEvent.click(logBtn);
+
+    await waitFor(async () => {
+      expect(await db.foodLogs.count()).toBe(1);
+    });
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(await db.foodLogs.count()).toBe(1);
   });
 
   test('plain per100g staple omits serving unit toggle and keeps gram presets', async () => {
@@ -920,7 +939,7 @@ describe('FoodSearchDrawer component', () => {
     expect(await db.pinnedFoods.get('food:staple:101')).toBeUndefined();
   });
 
-  test('shows Recents, Frequent, and Pinned tabs on empty query and finds Custom Recipes in unified search', async () => {
+  test('shows logging method tabs, finds Custom Recipes in unified search, and pins them to favorites', async () => {
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(
       new Response(JSON.stringify({ items: [] }), {
         status: 200,
@@ -952,9 +971,8 @@ describe('FoodSearchDrawer component', () => {
     const handleClose = vi.fn();
     render(<FoodSearchDrawer open date="2026-11-20" onClose={handleClose} />);
 
-    expect(screen.getByRole('tab', { name: /recents/i })).toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: /frequent/i })).toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: /pinned/i })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: /search/i })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tab', { name: /scan/i })).toHaveAttribute('aria-selected', 'false');
 
     fireEvent.change(screen.getByLabelText(/search foods/i), {
       target: { value: 'Overnight Oats' },
@@ -963,19 +981,22 @@ describe('FoodSearchDrawer component', () => {
     await waitFor(() => {
       expect(screen.getByText('Protein Overnight Oats')).toBeInTheDocument();
     });
-    expect(screen.getByText(/^recipe$/i)).toBeInTheDocument();
+    expect(screen.getByText(/^Recipe • /)).toBeInTheDocument();
 
-    // Pin the custom recipe and verify it appears under Pinned tab when query is cleared
+    // Pin from the portion screen, go back, clear the query: the recipe shows in favorites
+    fireEvent.click(screen.getByText('Protein Overnight Oats'));
     fireEvent.click(screen.getByRole('button', { name: /pin protein overnight oats/i }));
-    fireEvent.change(screen.getByLabelText(/search foods/i), { target: { value: '' } });
-    fireEvent.click(screen.getByRole('tab', { name: /pinned/i }));
-
     await waitFor(() => {
-      expect(screen.getByText('Protein Overnight Oats')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /unpin protein overnight oats/i })).toBeInTheDocument();
     });
+    fireEvent.click(screen.getByRole('button', { name: /back to search results/i }));
+    fireEvent.change(screen.getByLabelText(/search foods/i), { target: { value: '' } });
+
+    const favorites = await screen.findByRole('list', { name: /favorite foods/i });
+    expect(within(favorites).getByText('Protein Overnight Oats')).toBeInTheDocument();
 
     // Open portion screen for the recipe and log 2 servings
-    fireEvent.click(screen.getByText('Protein Overnight Oats'));
+    fireEvent.click(within(favorites).getByText('Protein Overnight Oats'));
     const amountInput = screen.getByLabelText(/portion amount/i);
     fireEvent.change(amountInput, { target: { value: '2' } });
     expect(screen.getByText('600 kcal')).toBeInTheDocument();
@@ -993,7 +1014,7 @@ describe('FoodSearchDrawer component', () => {
     expect(handleClose).toHaveBeenCalled();
   });
 
-  test('supports 1-tap quick log (+) with Undo toast and multi-add staging tray logging multiple foods atomically', async () => {
+  test('one-tap + fills the basket, the portion panel stages more, and the basket logs atomically', async () => {
     const handleClose = vi.fn();
     render(<FoodSearchDrawer open date="2026-11-20" mealSlot="lunch" onClose={handleClose} />);
 
@@ -1002,38 +1023,27 @@ describe('FoodSearchDrawer component', () => {
       expect(screen.getByText('Brown rice, medium-grain, cooked')).toBeInTheDocument();
     });
 
-    // 1-tap quick log (+) on Egg McMuffin logs immediately without closing drawer
-    const quickLogMcMuffin = screen.getByRole('button', { name: /quick log egg mcmuffin/i });
-    fireEvent.click(quickLogMcMuffin);
-
-    await waitFor(async () => {
-      expect(await db.foodLogs.count()).toBe(1);
-      expect(useLoggerStore.getState().undoToast).not.toBeNull();
-    });
-    expect(handleClose).not.toHaveBeenCalled();
-
-    const undoToastAfterQuick = useLoggerStore.getState().undoToast;
-    expect(undoToastAfterQuick?.message).toMatch(/egg mcmuffin/i);
-
-    // Undo the quick-logged entry
-    await act(async () => {
-      await undoToastAfterQuick?.onUndo();
-    });
+    // + adds Egg McMuffin (1 pc, 310 kcal) to the basket without logging or closing
+    fireEvent.click(screen.getByRole('button', { name: 'Add Egg McMuffin' }));
+    expect(useLoggerStore.getState().foodBasket).toHaveLength(1);
     expect(await db.foodLogs.count()).toBe(0);
+    expect(handleClose).not.toHaveBeenCalled();
+    expect(screen.getByTestId('food-search-day-total')).toHaveTextContent('310 /');
 
-    // Stage item 1: Chicken breast 150g (180 kcal)
+    // Stage chicken breast 150g (180 kcal) from the portion panel
     fireEvent.click(screen.getByText('Chicken breast, raw'));
     fireEvent.change(screen.getByLabelText(/portion amount/i), { target: { value: '150' } });
     fireEvent.click(screen.getByRole('button', { name: /stage & add another/i }));
 
-    // Returns to search list and shows sticky multi-add tray with 1 item · 180 kcal
-    await waitFor(() => {
-      expect(screen.getByTestId('multi-add-tray')).toBeInTheDocument();
-    });
+    // Review basket: 2 items · 490 kcal, then drop the McMuffin
+    fireEvent.click(await screen.findByRole('button', { name: /review basket, 2 foods/i }));
+    expect(screen.getByTestId('multi-add-tray')).toHaveTextContent(/2 items/i);
+    expect(screen.getByTestId('multi-add-tray')).toHaveTextContent(/490 kcal/i);
+    fireEvent.click(screen.getByRole('button', { name: /remove staged egg mcmuffin/i }));
     expect(screen.getByTestId('multi-add-tray')).toHaveTextContent(/1 item/i);
     expect(screen.getByTestId('multi-add-tray')).toHaveTextContent(/180 kcal/i);
 
-    // Stage item 2: Brown rice 200g (224 kcal)
+    // Stage brown rice 200g (224 kcal)
     fireEvent.click(screen.getByText('Brown rice, medium-grain, cooked'));
     fireEvent.change(screen.getByLabelText(/portion amount/i), { target: { value: '200' } });
     fireEvent.click(screen.getByRole('button', { name: /stage & add another/i }));
@@ -1043,25 +1053,40 @@ describe('FoodSearchDrawer component', () => {
     });
     expect(screen.getByTestId('multi-add-tray')).toHaveTextContent(/404 kcal/i);
 
-    // Commit staged tray atomically via Log All
-    fireEvent.click(screen.getByRole('button', { name: /log all/i }));
+    // ↓ commits the basket atomically
+    fireEvent.click(screen.getByRole('button', { name: 'Log basket' }));
 
     await waitFor(async () => {
       expect(await db.foodLogs.count()).toBe(2);
     });
     expect(handleClose).toHaveBeenCalledTimes(1);
+    expect(useLoggerStore.getState().foodBasket).toHaveLength(0);
 
     const allLogs = await db.foodLogs.toArray();
-    const names = allLogs.map((l) => l.name).sort();
-    expect(names).toEqual(['Brown rice, medium-grain, cooked', 'Chicken breast, raw']);
+    expect(allLogs.map((l) => l.name).sort()).toEqual(['Brown rice, medium-grain, cooked', 'Chicken breast, raw']);
+    expect(allLogs.every((l) => l.date === '2026-11-20' && l.mealSlot === 'lunch')).toBe(true);
 
-    // Verify Undo toast can bulk-delete both staged items
+    // Undo bulk-deletes both
     const batchUndo = useLoggerStore.getState().undoToast;
     expect(batchUndo).not.toBeNull();
     await act(async () => {
       await batchUndo?.onUndo();
     });
     expect(await db.foodLogs.count()).toBe(0);
+  });
+
+  test('keeps the basket in the store when the sheet closes', async () => {
+    const { unmount } = render(<FoodSearchDrawer open date="2026-11-20" mealSlot="lunch" onClose={vi.fn()} />);
+
+    await waitFor(() => {
+      expect(screen.getByText('Egg McMuffin')).toBeInTheDocument();
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Add Egg McMuffin' }));
+    unmount();
+
+    expect(useLoggerStore.getState().foodBasket.map((e) => e.name)).toEqual(['Egg McMuffin']);
+    render(<FoodSearchDrawer open date="2026-11-20" mealSlot="lunch" onClose={vi.fn()} />);
+    expect(screen.getByRole('button', { name: /review basket, 1 food/i })).toBeInTheDocument();
   });
 
   test('renders food-search-row containment class and omits stagger-item animation during active search typing', async () => {
@@ -1167,9 +1192,9 @@ describe('FoodSearchDrawer component', () => {
       expect(screen.getByText(/no matching foods found/i)).toBeInTheDocument();
     });
 
-    // Clearing query immediately restores Recents tab
+    // Clearing query immediately restores the default list
     fireEvent.change(searchInput, { target: { value: '' } });
-    expect(screen.getByRole('tablist', { name: /food history tabs/i })).toBeInTheDocument();
+    expect(screen.getByText('Brown rice, medium-grain, cooked')).toBeInTheDocument();
     expect(screen.queryByText(/no matching foods found/i)).not.toBeInTheDocument();
     vi.unstubAllGlobals();
   });
@@ -1303,7 +1328,7 @@ describe('FoodSearchDrawer component', () => {
     expect(rows[1].getAttribute('data-highlighted')).toBeNull();
   });
 
-  test('Review Focus #5: bounds mount Dexie foodLogs query via createdAt index and handles quick-log + Undo incrementally without full-table rescans', async () => {
+  test('Review Focus #5: bounds mount Dexie foodLogs query via createdAt index and logs the basket + Undo without full-table rescans', async () => {
     const toArraySpy = vi.spyOn(db.foodLogs, 'toArray');
     const orderBySpy = vi.spyOn(db.foodLogs, 'orderBy');
 
@@ -1323,15 +1348,16 @@ describe('FoodSearchDrawer component', () => {
     expect(orderBySpy).toHaveBeenCalledWith('createdAt');
     expect(toArraySpy).not.toHaveBeenCalled();
 
-    // Quick-log Egg McMuffin without scanning db.foodLogs.toArray()
-    fireEvent.click(screen.getByRole('button', { name: /quick log egg mcmuffin/i }));
+    // + then ↓ logs Egg McMuffin without scanning db.foodLogs.toArray()
+    fireEvent.click(screen.getByRole('button', { name: 'Add Egg McMuffin' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Log basket' }));
     await waitFor(async () => {
       expect(await db.foodLogs.count()).toBe(1);
       expect(useLoggerStore.getState().undoToast).not.toBeNull();
     });
     expect(toArraySpy).not.toHaveBeenCalled();
 
-    // Undo removes from both Dexie and in-memory Recents without full-table rescan
+    // Undo removes from Dexie without a full-table rescan
     const undo = useLoggerStore.getState().undoToast?.onUndo;
     expect(undo).toBeDefined();
     await act(async () => {
@@ -1340,6 +1366,5 @@ describe('FoodSearchDrawer component', () => {
 
     expect(await db.foodLogs.count()).toBe(0);
     expect(toArraySpy).not.toHaveBeenCalled();
-    expect(screen.queryByText(/Last: 1 pc/i)).not.toBeInTheDocument();
   });
 });

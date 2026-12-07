@@ -248,9 +248,9 @@ export function HabitsAnalyticsGrid({
 
             <div className="grid grid-cols-3 gap-2.5 tabular-nums pt-0.5">
               {[
-                { label: 'Protein', avg: avg7dProtein, target: Math.max(1, summary.protein.target), color: 'var(--macro-protein)' },
-                { label: 'Fat', avg: avg7dFat, target: Math.max(1, summary.fat.target), color: 'var(--macro-fat)' },
-                { label: 'Carbs', avg: avg7dCarbs, target: Math.max(1, summary.carbs.target), color: 'var(--macro-carbs)' },
+                { label: 'Protein', avg: avg7dProtein, target: Math.max(1, summary.protein.target), color: 'var(--macro-protein)', textColor: 'var(--macro-protein-text)' },
+                { label: 'Fat', avg: avg7dFat, target: Math.max(1, summary.fat.target), color: 'var(--macro-fat)', textColor: 'var(--macro-fat-text)' },
+                { label: 'Carbs', avg: avg7dCarbs, target: Math.max(1, summary.carbs.target), color: 'var(--macro-carbs)', textColor: 'var(--macro-carbs-text)' },
               ].map((m) => {
                 const pct = Math.min(100, Math.round((m.avg / m.target) * 100));
                 return (
@@ -262,7 +262,7 @@ export function HabitsAnalyticsGrid({
                     <div className="w-full h-1.5 rounded-full bg-surface-sub overflow-hidden">
                       <div className="h-full rounded-full" style={{ width: `${pct}%`, backgroundColor: m.color }} />
                     </div>
-                    <div className="text-xs font-bold whitespace-nowrap truncate" style={{ color: m.color }}>
+                    <div className="text-xs font-bold whitespace-nowrap truncate" style={{ color: m.textColor }}>
                       {m.avg.toLocaleString()}<span className="text-[10px] font-medium text-muted-foreground ml-0.5">g avg</span>
                     </div>
                   </div>

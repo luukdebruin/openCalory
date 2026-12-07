@@ -65,7 +65,7 @@ export function FoodCatalogCard({ className }: { className?: string }) {
   return (
     <section className={`bg-card border border-border/50 rounded-2xl p-4 sm:p-5 space-y-3.5 ${className || ''}`}>
       <div className="flex items-center gap-2.5">
-        <div className="w-9 h-9 rounded-2xl bg-[var(--macro-calories)]/15 flex items-center justify-center text-[var(--macro-calories)] shrink-0">
+        <div className="w-9 h-9 rounded-2xl bg-[var(--macro-calories)]/15 flex items-center justify-center text-[var(--macro-calories-text)] shrink-0">
           <Database className="w-4 h-4" aria-hidden="true" />
         </div>
         <div className="min-w-0">
@@ -78,7 +78,7 @@ export function FoodCatalogCard({ className }: { className?: string }) {
         <div className="flex items-center justify-between gap-2">
           <span className="text-muted-foreground">Offline Status:</span>
           {catalogState.status === 'ready' && (
-            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--macro-carbs)] text-right">
+            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--macro-carbs-text)] text-right">
               <CheckCircle2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
               <span>Offline Ready (OPFS)</span>
             </span>
@@ -156,7 +156,7 @@ export function FoodCatalogCard({ className }: { className?: string }) {
         {feedback && (
           <div className="space-y-2">
             {feedback.importedCount > 0 && (
-              <div className="p-2.5 rounded-xl flex items-center gap-2 text-xs bg-[var(--macro-carbs)]/15 text-[var(--macro-carbs)]">
+              <div className="p-2.5 rounded-xl flex items-center gap-2 text-xs bg-[var(--macro-carbs)]/15 text-[var(--macro-carbs-text)]">
                 <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
                 <span>Imported {feedback.importedCount} {feedback.importedCount === 1 ? 'food' : 'foods'} into your local food cache.</span>
               </div>
@@ -191,7 +191,7 @@ export function FoodCatalogCard({ className }: { className?: string }) {
 
       <div className="rounded-xl bg-surface-sub/60 border border-border/50 p-3 space-y-1.5 text-[11px] text-muted-foreground leading-relaxed">
         <div className="flex items-center gap-1.5 font-semibold text-foreground">
-          <BookOpen className="w-3.5 h-3.5 text-[var(--macro-carbs)] shrink-0" aria-hidden="true" />
+          <BookOpen className="w-3.5 h-3.5 text-[var(--macro-carbs-text)] shrink-0" aria-hidden="true" />
           <span>Data Sources &amp; Licenses (ODbL-1.0)</span>
         </div>
         <p>

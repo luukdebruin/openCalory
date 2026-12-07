@@ -184,7 +184,7 @@ export function BackupPanel({ className }: { className?: string }) {
   return (
     <section className={`bg-card border border-border/50 rounded-2xl p-4 sm:p-5 space-y-4 ${className || ""}`}>
       <div className="flex items-center gap-2.5">
-        <div className="w-9 h-9 rounded-2xl bg-[var(--macro-calories)]/15 flex items-center justify-center text-[var(--macro-calories)] shrink-0">
+        <div className="w-9 h-9 rounded-2xl bg-[var(--macro-calories)]/15 flex items-center justify-center text-[var(--macro-calories-text)] shrink-0">
           <Database className="w-4 h-4" aria-hidden="true" />
         </div>
         <div className="min-w-0">
@@ -280,7 +280,7 @@ export function BackupPanel({ className }: { className?: string }) {
       </div>
 
       {statusMessage && (
-        <div className={`p-2.5 rounded-xl flex items-center gap-2 text-xs ${statusType === "success" ? "bg-[var(--macro-carbs)]/15 text-[var(--macro-carbs)] animate-check-pop" : "bg-surface-sub text-[var(--neutral-over)]"}`}>
+        <div className={`p-2.5 rounded-xl flex items-center gap-2 text-xs ${statusType === "success" ? "bg-[var(--macro-carbs)]/15 text-[var(--macro-carbs-text)] animate-check-pop" : "bg-surface-sub text-[var(--neutral-over)]"}`}>
           {statusType === "success" ? <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" /> : <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />}
           <span className="leading-snug">{statusMessage}</span>
         </div>

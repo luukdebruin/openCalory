@@ -85,7 +85,7 @@ export function AiHealthStatusCard() {
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2.5 min-w-0 flex-1">
-          <div className="w-9 h-9 rounded-2xl bg-[var(--macro-calories)]/15 flex items-center justify-center text-[var(--macro-calories)] shrink-0">
+          <div className="w-9 h-9 rounded-2xl bg-[var(--macro-calories)]/15 flex items-center justify-center text-[var(--macro-calories-text)] shrink-0">
             <Sparkles className="w-4 h-4" aria-hidden="true" />
           </div>
           <div className="min-w-0">
@@ -122,7 +122,7 @@ export function AiHealthStatusCard() {
           <div className="flex items-center justify-between">
             <span className="text-muted-foreground">Configured in Server:</span>
             {status.configured ? (
-              <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--macro-carbs)]">
+              <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--macro-carbs-text)]">
                 <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Yes</span>
               </span>
@@ -146,7 +146,7 @@ export function AiHealthStatusCard() {
           <div className="flex items-center justify-between">
             <span className="text-muted-foreground">Endpoint Reachability:</span>
             {status.reachable ? (
-              <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--macro-carbs)]">
+              <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--macro-carbs-text)]">
                 <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Reachable</span>
               </span>
@@ -175,7 +175,7 @@ export function AiHealthStatusCard() {
       <details className="group rounded-xl bg-surface-sub/60 border border-border/50 px-3 py-2 text-[11px] text-muted-foreground">
         <summary className="cursor-pointer font-semibold text-foreground select-none list-none flex items-center justify-between gap-2">
           <span className="inline-flex items-center gap-1.5">
-            <ShieldCheck className="w-3.5 h-3.5 text-[var(--macro-carbs)] shrink-0" aria-hidden="true" />
+            <ShieldCheck className="w-3.5 h-3.5 text-[var(--macro-carbs-text)] shrink-0" aria-hidden="true" />
             <span>Developer / Self-Hosting Setup</span>
           </span>
           <span className="text-[10px] text-muted-foreground group-open:hidden">Show</span>

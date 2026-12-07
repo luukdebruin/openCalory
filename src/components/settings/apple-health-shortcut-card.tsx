@@ -10,6 +10,7 @@ import { getTodayIsoDate } from '@/stores/logger-store';
 import { KG_TO_LB } from '@/lib/nutrition/unit-conversion';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { triggerHaptic } from '@/lib/motion';
+import type { WeightLogEntry } from '@/types/nutrition';
 
 type ShortcutDirection = 'export' | 'import';
 type CopyField =
@@ -37,6 +38,36 @@ const detectBrowserTimeZone = () => {
   return 'UTC';
 };
 
+const isManualWeight = (entry: WeightLogEntry) => entry.source !== 'apple_health';
+const isAnyWeight = () => true;
+
+function compareRecency(a: WeightLogEntry, b: WeightLogEntry): number {
+  if (a.recordedAt !== b.recordedAt) {
+    return b.recordedAt.localeCompare(a.recordedAt);
+  }
+
+  return b.createdAt - a.createdAt;
+}
+
+async function latestOnDate(date: string, matches: (entry: WeightLogEntry) => boolean): Promise<WeightLogEntry | null> {
+  const entries = await db.weightLogs.where('date').equals(date).filter(matches).toArray();
+  return entries.sort(compareRecency)[0] ?? null;
+}
+
+async function findLatestWeight(): Promise<WeightLogEntry | null> {
+  const manual = await db.weightLogs.orderBy('date').reverse().filter(isManualWeight).first();
+  if (manual) {
+    return latestOnDate(manual.date, isManualWeight);
+  }
+
+  const latest = await db.weightLogs.orderBy('date').last();
+  if (!latest) {
+    return null;
+  }
+
+  return latestOnDate(latest.date, isAnyWeight);
+}
+
 const C = ({ children }: { children: React.ReactNode }) => <code className="font-mono text-[10px]">{children}</code>;
 const B = ({ children }: { children: React.ReactNode }) => <strong className="text-foreground font-medium">{children}</strong>;
 
@@ -55,7 +86,7 @@ function CopySnippetButton({
       className="touch-target tactile-press inline-flex items-center gap-1 text-[11px] font-semibold text-foreground hover:opacity-80"
     >
       {copied ? (
-        <><Check className="w-3 h-3 text-[var(--macro-carbs)]" aria-hidden="true" /><span>{copiedLabel}</span></>
+        <><Check className="w-3 h-3 text-[var(--macro-carbs-text)]" aria-hidden="true" /><span>{copiedLabel}</span></>
       ) : (
         <><Copy className="w-3 h-3" aria-hidden="true" /><span>{label}</span></>
       )}
@@ -81,18 +112,7 @@ export function AppleHealthShortcutCard() {
   const authHeaderSnippet = 'Authorization: Bearer YOUR_SHORTCUT_API_KEY';
   const importHeadersSnippet = `${authHeaderSnippet}\nContent-Type: application/json`;
 
-  const latestManualEntry = useLiveQuery(async () => {
-    const all = await db.weightLogs.toArray();
-    if (all.length === 0) return null;
-    all.sort((a, b) =>
-      a.date !== b.date
-        ? b.date.localeCompare(a.date)
-        : a.recordedAt !== b.recordedAt
-          ? b.recordedAt.localeCompare(a.recordedAt)
-          : b.createdAt - a.createdAt
-    );
-    return all.find((entry) => entry.source !== 'apple_health') ?? all[0] ?? null;
-  }, []);
+  const latestManualEntry = useLiveQuery(findLatestWeight, []);
 
   const checkShortcutStatus = useCallback(async () => {
     setIsChecking(true);
@@ -167,7 +187,7 @@ export function AppleHealthShortcutCard() {
     <section aria-label="Apple Health iOS Shortcut" className="bg-card border border-border/50 rounded-2xl p-4 sm:p-5 space-y-3.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2.5 min-w-0 flex-1">
-          <div className="w-9 h-9 rounded-2xl bg-[var(--macro-fiber)]/15 flex items-center justify-center text-[var(--macro-fiber)] shrink-0">
+          <div className="w-9 h-9 rounded-2xl bg-[var(--macro-fiber)]/15 flex items-center justify-center text-[var(--macro-fiber-text)] shrink-0">
             <Smartphone className="w-4 h-4" aria-hidden="true" />
           </div>
           <div className="min-w-0">
@@ -193,7 +213,7 @@ export function AppleHealthShortcutCard() {
           <div className="flex items-center gap-2 min-w-0">
             <span className="font-semibold text-foreground">Setup Guide &amp; Endpoint Details</span>
             {configured === true && connected ? (
-              <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--macro-carbs)]">
+              <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--macro-carbs-text)]">
                 <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" /><span>Connected</span>
               </span>
             ) : configured === true ? (

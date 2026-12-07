@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import type { NextConfig } from "next";
 
@@ -13,9 +14,17 @@ function computeCatalogWorkerHash(): string {
   }
 }
 
+function lanAddresses(): string[] {
+  return Object.values(os.networkInterfaces())
+    .flatMap((list) => list ?? [])
+    .filter((iface) => iface.family === "IPv4" && !iface.internal)
+    .map((iface) => iface.address);
+}
+
 const catalogWorkerHash = computeCatalogWorkerHash();
 
 const nextConfig: NextConfig = {
+  allowedDevOrigins: lanAddresses(),
   ...(process.env.DOCKER_BUILD === "1" ? { output: "standalone" as const } : {}),
   env: {
     ...(catalogWorkerHash ? { NEXT_PUBLIC_CATALOG_WORKER_HASH: catalogWorkerHash } : {}),

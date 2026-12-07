@@ -9,6 +9,19 @@ export const DEFAULT_RDA_MICROS: Record<string, number> = {
   vitaminAMcg: 900, vitaminCMg: 90, vitaminDMcg: 15, vitaminB6Mg: 1.7, vitaminB12Mcg: 2.4, folateMcg: 400,
 };
 
+export const DEFAULT_GOALS: UserGoals = {
+  id: 'active',
+  dailyCalories: 2000,
+  proteinG: 150,
+  carbsG: 200,
+  fatG: 65,
+  fiberG: 30,
+  micronutrientTargets: { ...DEFAULT_RDA_MICROS },
+  mealSlots: [],
+  weightUnit: 'kg',
+  updatedAt: 0,
+};
+
 export interface MifflinStJeorInput {
   sex: 'male' | 'female';
   age: number;
@@ -25,14 +38,6 @@ export const ACTIVITY_LEVELS = [
   { value: 1.55, label: 'Moderately Active (3-5 days/week)' },
   { value: 1.725, label: 'Very Active (6-7 days/week hard exercise)' },
   { value: 1.9, label: 'Extremely Active (endurance / heavy physical work)' },
-];
-
-export const GOAL_DELTAS = [
-  { value: -500, label: 'Moderate Deficit (-500 kcal/day)' },
-  { value: -300, label: 'Mild Deficit (-300 kcal/day)' },
-  { value: 0, label: 'Maintenance (0 kcal/day)' },
-  { value: 250, label: 'Lean Gain (+250 kcal/day)' },
-  { value: 500, label: 'Surplus (+500 kcal/day)' },
 ];
 
 const positiveOr = (v: unknown, fallback: number) => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : fallback);

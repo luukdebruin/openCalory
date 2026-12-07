@@ -180,6 +180,34 @@ describe('Task 6: Calendar Date Picker, Copy From Date & Multi-Select Save as Re
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
 
+    it('renders on <body> on mobile so the bottom nav cannot cover it, and day taps still select', async () => {
+      vi.stubGlobal('matchMedia', (query: string) => ({
+        matches: false,
+        media: query,
+        addEventListener: () => {},
+        removeEventListener: () => {},
+      }));
+      const onSelectDate = vi.fn();
+      const { container } = render(
+        <DatePickerPopover
+          activeDate="2026-11-20"
+          onSelectDate={onSelectDate}
+          trigger={<button type="button">Nov 20, 2026</button>}
+        />
+      );
+
+      fireEvent.click(screen.getByRole('button', { name: /nov 20, 2026/i }));
+      const dialog = await screen.findByRole('dialog');
+      expect(container.contains(dialog)).toBe(false);
+      expect(container.contains(screen.getByTestId('date-picker-backdrop'))).toBe(false);
+
+      const day = within(dialog).getByRole('button', { name: /2026-11-10/i });
+      fireEvent.mouseDown(day);
+      fireEvent.click(day);
+      expect(onSelectDate).toHaveBeenCalledWith('2026-11-10');
+      vi.unstubAllGlobals();
+    });
+
     it('wires DatePickerPopover onto header date triggers in both HomePage (/) and LogPage (/log) while keeping Prev/Next day buttons', async () => {
       await db.foodLogs.put(makeEntry('nov-08', '2026-11-08', 'Yogurt'));
 

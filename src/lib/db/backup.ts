@@ -15,7 +15,7 @@ export const FoodLogEntrySchema = z.object({
   id: z.string(), date: z.string(), mealSlot: z.string().optional(), foodId: z.string(),
   name: z.string(), source: FoodSourceSchema, amount: z.number(), unit: z.string(),
   nutritionSnapshot: MacroNutrientsSchema.extend({ micros: MicronutrientsSchema }),
-  note: z.string().optional(), createdAt: z.number(),
+  note: z.string().optional(), createdAt: z.number(), updatedAt: z.number().optional(),
 });
 
 export const FoodServingOptionSchema = z.object({
@@ -45,7 +45,7 @@ export const CustomRecipeSchema = z.object({
   basis: z.enum(['per100g', 'perServing']), totalGrams: z.number(),
   cookedWeightGrams: z.number().nullable().optional(),
   nutrientsPerBasis: MacroNutrientsSchema, micronutrientsPerBasis: MicronutrientsSchema,
-  defaultServings: z.number(), createdAt: z.number(),
+  defaultServings: z.number(), createdAt: z.number(), updatedAt: z.number().optional(),
 });
 
 export const MealSlotConfigSchema = z.object({ id: z.string(), name: z.string(), weightPct: z.number() });

@@ -485,4 +485,14 @@ describe('GoalsCalculatorForm', () => {
       expect(screen.getByLabelText(/height \(in\)/i)).toHaveValue(10);
     });
   });
+
+  it('blocks saving an empty weight and reveals the error', async () => {
+    render(<GoalsCalculatorForm />);
+
+    fireEvent.change(screen.getByLabelText(/weight/i), { target: { value: '' } });
+    fireEvent.click(screen.getByRole('button', { name: /save nutrition goals/i }));
+
+    expect(await screen.findByText(/typical range: 30–300 kg/i)).toBeInTheDocument();
+    expect(await db.userGoals.get('active')).toBeUndefined();
+  });
 });

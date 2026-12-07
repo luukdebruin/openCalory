@@ -20,6 +20,7 @@ import {
   clearLiveProviderCache,
   searchLiveProviders,
   lookupBarcodeLiveProviders,
+  BarcodeProvidersDownError,
 } from '../live-providers';
 import { GET as searchRoute } from '@/app/api/foods/search/route';
 import { GET as barcodeRoute } from '@/app/api/foods/barcode/[code]/route';
@@ -606,6 +607,55 @@ describe('live-providers and unified food API routes', () => {
       const missBody = (await missRes.json()) as { status: string; barcode: string };
       expect(missBody.status).toBe('missing');
       expect(missBody.barcode).toBe('9999999999999');
+    });
+
+    it('returns 503 instead of a miss when every barcode provider errors', async () => {
+      const temp = await buildTempCatalogDir([
+        {
+          id: 'catalog:off:0049000042566',
+          barcode: '0049000042566',
+          source: 'off',
+          sourceProvider: 'off',
+          accuracyTier: 4,
+          region: 'US',
+          category: 'Beverages',
+          name: 'Coca-Cola Zero Sugar',
+          brand: 'Coca-Cola',
+          basis: 'per100ml',
+          servingSize: 355,
+          servingUnit: 'ml',
+          servingWeightGrams: 355,
+          nutrientsPerBasis: { calories: 0, protein: 0, carbs: 0, fat: 0, fiber: 0 },
+          micronutrientsPerBasis: {},
+          updatedAt: 0,
+        },
+      ]);
+      tempDirs.push(temp.dir);
+      process.env.FOOD_CATALOG_DIR = temp.dir;
+      resetServerCatalogCache();
+      vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('Service Unavailable', { status: 503 }));
+
+      await expect(lookupBarcodeLiveProviders('4800016644801')).rejects.toBeInstanceOf(BarcodeProvidersDownError);
+
+      const res = await barcodeRoute(new NextRequest('http://localhost:3000/api/foods/barcode/4800016644801'), {
+        params: Promise.resolve({ code: '4800016644801' }),
+      });
+      expect(res.status).toBe(503);
+      expect(((await res.json()) as { status: string }).status).toBe('unavailable');
+    });
+
+    it('still returns a miss when one provider errors and another reports not found', async () => {
+      process.env.NUTRITIONIX_APP_ID = 'nx-id';
+      process.env.NUTRITIONIX_APP_KEY = 'nx-key';
+      vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+        const url = String(input);
+        if (url.includes('openfoodfacts.org')) {
+          return new Response('Bad Gateway', { status: 502 });
+        }
+        return makeJsonResponse({ message: 'resource not found' }, 404);
+      });
+
+      await expect(lookupBarcodeLiveProviders('0049000042599')).resolves.toBeNull();
     });
 
     it('lookupBarcodeLiveProviders returns null for invalid barcodes without fetching', async () => {

@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { AlertCircle, Check, Scale, X } from 'lucide-react';
 import { db, generateId } from '@/lib/db/opencalory-db';
+import { markRestored } from '@/lib/db/cloud-sync';
 import { useLoggerStore } from '@/stores/logger-store';
 import { EASE_EXPRESSIVE, SPRING_SHEET, isTestEnvironment, triggerHaptic } from '@/lib/motion';
 import { useFocusTrap } from '@/hooks/use-focus-trap';
@@ -160,8 +161,11 @@ function WeighInContent({ initialEntry, defaultDate, onClose, onSaved }: Omit<We
       showUndoToast({
         message: previousSnapshot ? `Updated weigh-in (${displayLabel})` : `Logged weigh-in (${displayLabel})`,
         onUndo: async () => {
-          if (previousSnapshot) await db.weightLogs.put(previousSnapshot);
-          else await db.weightLogs.delete(entry.id);
+          if (previousSnapshot) {
+            await db.weightLogs.put(markRestored(previousSnapshot));
+          } else {
+            await db.weightLogs.delete(entry.id);
+          }
         },
       });
       triggerHaptic(10);
@@ -209,7 +213,7 @@ function WeighInContent({ initialEntry, defaultDate, onClose, onSaved }: Omit<We
         <div className="w-9 h-1 rounded-full bg-border mx-auto mb-3 shrink-0 sm:hidden" aria-hidden="true" />
         <div className="shrink-0 flex items-center justify-between pb-3 border-b border-border">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-[var(--macro-fiber)]/15 flex items-center justify-center text-[var(--macro-fiber)]">
+            <div className="w-8 h-8 rounded-xl bg-[var(--macro-fiber)]/15 flex items-center justify-center text-[var(--macro-fiber-text)]">
               <Scale className="w-4 h-4" aria-hidden="true" />
             </div>
             <div>
@@ -324,7 +328,7 @@ function WeighInContent({ initialEntry, defaultDate, onClose, onSaved }: Omit<We
           </div>
 
           {errorMessage && (
-            <div role="alert" className="p-2.5 rounded-xl bg-surface-sub border border-border text-[var(--neutral-over)] text-xs flex items-center gap-2">
+            <div role="alert" className="p-2.5 rounded-xl bg-surface-sub border border-border text-status-error text-xs flex items-center gap-2">
               <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span>{errorMessage}</span>
             </div>

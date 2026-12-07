@@ -552,6 +552,35 @@ describe('Task 8: Barcode Scanner & Missing-Barcode Creator', () => {
       });
     });
 
+    test('offers a retry instead of "not found" when the barcode service is down', async () => {
+      const fetchMock = vi
+        .spyOn(globalThis, 'fetch')
+        .mockResolvedValue(new Response(JSON.stringify({ status: 'unavailable' }), { status: 503 }));
+
+      render(
+        <BarcodeScannerDrawer
+          open
+          date="2026-11-14"
+          mealSlot="snacks"
+          onClose={() => {}}
+        />
+      );
+
+      fireEvent.change(screen.getByLabelText(/^barcode$/i), {
+        target: { value: '8888888888' },
+      });
+      fireEvent.click(screen.getByRole('button', { name: /look up/i }));
+
+      const retryBtn = await screen.findByRole('button', { name: /retry lookup/i });
+      expect(screen.queryByText(/product not found/i)).not.toBeInTheDocument();
+
+      const callsBefore = fetchMock.mock.calls.length;
+      fireEvent.click(retryBtn);
+      await waitFor(() => {
+        expect(fetchMock.mock.calls.length).toBeGreaterThan(callsBefore);
+      });
+    });
+
     test('closes drawer on Escape key press', () => {
       const handleClose = vi.fn();
       render(

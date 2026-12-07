@@ -303,6 +303,20 @@ describe('buildWeeklyCheckInProposal / applyWeeklyCheckInToGoals', () => {
     expect(applied.weeklyCyclingEnabled).toBeUndefined();
   });
 
+  it('falls back to scaled protein when the profile weight is missing', () => {
+    const profile = {
+      sex: 'male' as const,
+      age: 30,
+      weightKg: 0,
+      heightCm: 175,
+      activityMultiplier: 1.5,
+      goalDeltaKcal: 0,
+      proteinPerKg: 2,
+    };
+    const p = buildWeeklyCheckInProposal(baseGoals({ profile }), readyResult(2000), now)!;
+    expect(p.proposedMacros.proteinG).toBe(150);
+  });
+
   it('is not eligible within 7 days of last check-in or dismissal', () => {
     const recent = buildWeeklyCheckInProposal(
       baseGoals({ lastCheckInDismissedAt: now - 3 * DAY }),

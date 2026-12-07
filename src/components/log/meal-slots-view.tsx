@@ -1,11 +1,13 @@
 'use client';
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import dynamic from 'next/dynamic';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, generateId } from '@/lib/db/opencalory-db';
+import { markRestored } from '@/lib/db/cloud-sync';
 import { getTodayIsoDate, useLoggerStore } from '@/stores/logger-store';
 import { copyLogsFromDate, foodLogEntriesToRecipeIngredients, offsetIsoDate } from '@/lib/recipes/recipe-builder';
-import { DEFAULT_RDA_MICROS, resolveGoalsForDate } from '@/lib/nutrition/goals';
+import { DEFAULT_GOALS, resolveGoalsForDate } from '@/lib/nutrition/goals';
 import { FoodRowSkeleton } from '@/components/ui/skeleton';
 import { CopyFromDateDrawer } from './copy-from-date-drawer';
 import {
@@ -16,24 +18,13 @@ import {
   cloneEntrySnapshot,
   useDiaryViewMode,
 } from './diary-entries-view';
-import { RecipeBuilderModal } from '@/components/recipes/recipe-builder-modal';
 import { triggerHaptic } from '@/lib/motion';
-import type { CustomRecipe, CustomRecipeIngredient, FoodLogEntry, UserGoals } from '@/types/nutrition';
+import type { CustomRecipe, CustomRecipeIngredient, FoodLogEntry } from '@/types/nutrition';
 import { Plus, RotateCcw, Trash2, Check, CopyPlus, Calendar, ChefHat, CheckSquare, X } from 'lucide-react';
 
-const nowMs = () => Date.now();
+const RecipeBuilderModal = dynamic(() => import('@/components/recipes/recipe-builder-modal').then((m) => m.RecipeBuilderModal), { ssr: false });
 
-const FALLBACK_GOALS: UserGoals = {
-  id: 'active',
-  dailyCalories: 2000,
-  proteinG: 150,
-  carbsG: 200,
-  fatG: 65,
-  fiberG: 30,
-  micronutrientTargets: { ...DEFAULT_RDA_MICROS },
-  mealSlots: [],
-  updatedAt: 0,
-};
+const nowMs = () => Date.now();
 
 export function MealSlotsView() {
   const activeDate = useLoggerStore((s) => s.activeDate);
@@ -64,7 +55,7 @@ export function MealSlotsView() {
   const yesterdayLogs = useLiveQuery(() => db.foodLogs.where('date').equals(yesterdayDate).toArray(), [yesterdayDate]);
   const userGoals = useLiveQuery(() => db.userGoals.get('active'), []);
 
-  const activeGoals = useMemo(() => resolveGoalsForDate(userGoals ?? FALLBACK_GOALS, activeDate), [userGoals, activeDate]);
+  const activeGoals = useMemo(() => resolveGoalsForDate(userGoals ?? DEFAULT_GOALS, activeDate), [userGoals, activeDate]);
   const logs = useMemo(() => todayLogs ?? [], [todayLogs]);
   const sortedLogs = useMemo(() => [...logs].sort((a, b) => (b.createdAt ?? 0) - (a.createdAt ?? 0)), [logs]);
   const yesterdayEntries = yesterdayLogs ?? [];
@@ -194,7 +185,7 @@ export function MealSlotsView() {
       showUndoToast({
         message: `Removed ${snapshots.length} ${snapshots.length === 1 ? 'entry' : 'entries'}`,
         onUndo: async () => {
-          await db.foodLogs.bulkPut(snapshots);
+          await db.foodLogs.bulkPut(snapshots.map(markRestored));
         },
       });
     } catch (err) {
@@ -211,7 +202,7 @@ export function MealSlotsView() {
       showUndoToast({
         message: `Removed ${entry.name}`,
         onUndo: async () => {
-          await db.foodLogs.put(snapshot);
+          await db.foodLogs.put(markRestored(snapshot));
         },
       });
     } catch (err) {
@@ -229,9 +220,9 @@ export function MealSlotsView() {
   };
 
   const macroProgressRows = [
-    { label: 'Protein', total: totalProtein, target: activeGoals.proteinG, cls: 'progress-protein', textCls: 'text-[var(--macro-protein)]' },
-    { label: 'Fat', total: totalFat, target: activeGoals.fatG, cls: 'progress-fat', textCls: 'text-[var(--macro-fat)]' },
-    { label: 'Carbs', total: totalCarbs, target: activeGoals.carbsG, cls: 'progress-carbs', textCls: 'text-[var(--macro-carbs)]' },
+    { label: 'Protein', total: totalProtein, target: activeGoals.proteinG, cls: 'progress-protein', textCls: 'text-[var(--macro-protein-text)]' },
+    { label: 'Fat', total: totalFat, target: activeGoals.fatG, cls: 'progress-fat', textCls: 'text-[var(--macro-fat-text)]' },
+    { label: 'Carbs', total: totalCarbs, target: activeGoals.carbsG, cls: 'progress-carbs', textCls: 'text-[var(--macro-carbs-text)]' },
   ];
 
   const showToolbarActions = !isSelectMode && (sortedLogs.length > 0 || diaryViewMode === 'meals');
@@ -251,7 +242,7 @@ export function MealSlotsView() {
                 <span className="text-xs font-normal text-muted-foreground">/ {activeGoals.dailyCalories.toLocaleString()} kcal</span>
               </div>
             </div>
-            <span className={`text-xs font-semibold tabular-nums px-2.5 py-1 rounded-full bg-surface-sub shrink-0 ${remainingCal < 0 ? 'text-[var(--neutral-over)]' : 'text-[var(--macro-calories)]'}`}>
+            <span className={`text-xs font-semibold tabular-nums px-2.5 py-1 rounded-full bg-surface-sub shrink-0 ${remainingCal < 0 ? 'text-[var(--neutral-over)]' : 'text-[var(--macro-calories-text)]'}`}>
               {remainingCal < 0 ? `+${Math.abs(remainingCal).toLocaleString()} surplus` : `${remainingCal.toLocaleString()} left`}
             </span>
           </div>
@@ -284,7 +275,7 @@ export function MealSlotsView() {
 
           <div className="flex items-center justify-between pt-2.5 border-t border-border/60 text-xs tabular-nums">
             <span className="text-muted-foreground">Fiber</span>
-            <span className="font-semibold text-[var(--macro-fiber)]">
+            <span className="font-semibold text-[var(--macro-fiber-text)]">
               {Math.round(totalFiber)}g <span className="text-muted-foreground font-normal">/ {activeGoals.fiberG}g</span>
             </span>
           </div>
@@ -304,7 +295,7 @@ export function MealSlotsView() {
 
           <div className="flex flex-wrap items-center gap-2">
             {copyFeedback && (
-              <span className="animate-check-pop text-[11px] text-[var(--macro-carbs)] flex items-center gap-1 font-semibold">
+              <span className="animate-check-pop text-[11px] text-[var(--macro-carbs-text)] flex items-center gap-1 font-semibold">
                 <Check className="w-3.5 h-3.5" aria-hidden="true" />
                 {copyFeedback}
               </span>
@@ -327,7 +318,7 @@ export function MealSlotsView() {
                 {isSelectMode ? (
                   <><X className="w-3.5 h-3.5" aria-hidden="true" /><span>Cancel</span></>
                 ) : (
-                  <><CheckSquare className="w-3.5 h-3.5 text-[var(--macro-calories)]" aria-hidden="true" /><span>Select</span></>
+                  <><CheckSquare className="w-3.5 h-3.5 text-[var(--macro-calories-text)]" aria-hidden="true" /><span>Select</span></>
                 )}
               </button>
             )}
@@ -339,7 +330,7 @@ export function MealSlotsView() {
                   aria-label="Copy From Date"
                   className="touch-target tactile-press flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface-sub hover:bg-surface-elevated text-xs text-foreground font-medium"
                 >
-                  <Calendar className="w-3.5 h-3.5 text-[var(--macro-calories)]" aria-hidden="true" />
+                  <Calendar className="w-3.5 h-3.5 text-[var(--macro-calories-text)]" aria-hidden="true" />
                   <span>Copy From Date</span>
                 </button>
                 {yesterdayEntries.length > 0 && (
@@ -349,7 +340,7 @@ export function MealSlotsView() {
                     aria-label="Copy Yesterday"
                     className="touch-target tactile-press flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface-sub hover:bg-surface-elevated text-xs text-foreground font-medium"
                   >
-                    <RotateCcw className="w-3.5 h-3.5 text-[var(--macro-calories)]" aria-hidden="true" />
+                    <RotateCcw className="w-3.5 h-3.5 text-[var(--macro-calories-text)]" aria-hidden="true" />
                     <span>Copy Yesterday</span>
                     <span className="text-[11px] text-muted-foreground tabular-nums">({yesterdayEntries.length})</span>
                   </button>
@@ -417,7 +408,7 @@ export function MealSlotsView() {
                     onClick={() => { triggerHaptic(6); setIsCopyDrawerOpen(true); }}
                     className="touch-target tactile-press inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-surface-sub hover:bg-surface-elevated text-xs font-semibold text-foreground"
                   >
-                    <Calendar className="w-3.5 h-3.5 text-[var(--macro-calories)]" aria-hidden="true" />
+                    <Calendar className="w-3.5 h-3.5 text-[var(--macro-calories-text)]" aria-hidden="true" />
                     <span>Copy From Date</span>
                   </button>
                   {yesterdayEntries.length > 0 && (
@@ -427,7 +418,7 @@ export function MealSlotsView() {
                       aria-label="Copy Yesterday"
                       className="touch-target tactile-press inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-surface-sub hover:bg-surface-elevated text-xs font-semibold text-foreground"
                     >
-                      <RotateCcw className="w-3.5 h-3.5 text-[var(--macro-calories)]" aria-hidden="true" />
+                      <RotateCcw className="w-3.5 h-3.5 text-[var(--macro-calories-text)]" aria-hidden="true" />
                       <span>Copy Yesterday ({yesterdayEntries.length})</span>
                     </button>
                   )}
@@ -450,12 +441,12 @@ export function MealSlotsView() {
             role="region"
             aria-label="Multi-select actions"
             data-testid="multi-select-action-bar"
-            className="sticky bottom-[calc(8.75rem+env(safe-area-inset-bottom))] sm:bottom-[calc(9.25rem+env(safe-area-inset-bottom))] z-30 surface-elevated-sheet rounded-2xl p-3 sm:p-3.5 space-y-2.5 animate-sheet-in"
+            className="sticky bottom-[calc(var(--bottom-chrome-h)+env(safe-area-inset-bottom))] sm:bottom-[calc(var(--bottom-chrome-h)+0.5rem+env(safe-area-inset-bottom))] z-30 surface-elevated-sheet rounded-2xl p-3 sm:p-3.5 space-y-2.5 animate-sheet-in"
           >
             <div className="flex items-center justify-between gap-2 text-xs">
               <span className="font-semibold text-foreground tabular-nums">
                 {activeSelectedEntries.length} selected ·{' '}
-                <span className="text-[var(--macro-calories)]">{Math.round(selectedTotalCalories).toLocaleString()} kcal</span>
+                <span className="text-[var(--macro-calories-text)]">{Math.round(selectedTotalCalories).toLocaleString()} kcal</span>
               </span>
               <button type="button" onClick={handleToggleSelectMode} className="tactile-press text-[11px] font-medium text-muted-foreground hover:text-foreground px-2 py-0.5 rounded-full">
                 Cancel
@@ -507,7 +498,7 @@ export function MealSlotsView() {
                 aria-expanded={isCopyToDateOpen}
                 className="touch-target tactile-press inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-surface-sub border border-border/60 hover:bg-card text-foreground text-xs font-semibold"
               >
-                <CopyPlus className="w-3.5 h-3.5 text-[var(--macro-calories)]" aria-hidden="true" />
+                <CopyPlus className="w-3.5 h-3.5 text-[var(--macro-calories-text)]" aria-hidden="true" />
                 <span>Copy to Date...</span>
               </button>
 
@@ -526,16 +517,18 @@ export function MealSlotsView() {
 
       <CopyFromDateDrawer open={isCopyDrawerOpen} targetDate={activeDate} onClose={() => setIsCopyDrawerOpen(false)} />
 
-      <RecipeBuilderModal
-        isOpen={Boolean(recipeSeedIngredients)}
-        initialIngredients={recipeSeedIngredients}
-        onClose={() => setRecipeSeedIngredients(null)}
-        onSaved={(saved: CustomRecipe) => {
-          setSelectionState({ date: activeDate, active: false, ids: [] });
-          setRecipeSeedIngredients(null);
-          showCopyFeedback(`Saved "${saved.name}"`);
-        }}
-      />
+      {recipeSeedIngredients && (
+        <RecipeBuilderModal
+          isOpen
+          initialIngredients={recipeSeedIngredients}
+          onClose={() => setRecipeSeedIngredients(null)}
+          onSaved={(saved: CustomRecipe) => {
+            setSelectionState({ date: activeDate, active: false, ids: [] });
+            setRecipeSeedIngredients(null);
+            showCopyFeedback(`Saved "${saved.name}"`);
+          }}
+        />
+      )}
     </div>
   );
 }

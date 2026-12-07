@@ -386,6 +386,9 @@ function pushSlotIndex(map: Map<string, number[]>, key: string, idx: number): vo
   else map.set(key, [idx]);
 }
 
+const canShareServingOptions = (a: SearchSlot, b: SearchSlot): boolean =>
+  a.item.basis === b.item.basis && a.isCustom === b.isCustom;
+
 function canCollapseSearchItems(existing: SearchSlot, incoming: SearchSlot, kind: 'id' | 'barcode' | 'canonicalKey' | 'unbrandedCore'): boolean {
   if (existing.item.id === incoming.item.id) return true;
   if ((existing.isCustom !== incoming.isCustom && existing.brand !== incoming.brand) || (existing.isCustom && incoming.isCustom)) return false;
@@ -438,7 +441,9 @@ export function deduplicateSearchResults(items: FoodItem[], aliasMap?: Map<strin
         : compareCandidatePriority(incoming.item, existing.item, existing.canonicalId) < 0;
       const win = incomingWins ? incoming : existing;
       const lose = incomingWins ? existing : incoming;
-      const mergedServingOptions = mergeServingOptions(win.item.servingOptions, lose.item.servingOptions);
+      const mergedServingOptions = canShareServingOptions(win, lose)
+        ? mergeServingOptions(win.item.servingOptions, lose.item.servingOptions)
+        : undefined;
       const mergedAliases = mergeAliases(win.item.name, win.item.aliases, [lose.item]);
       const updated: SearchSlot = {
         ...win, barcode: win.barcode ?? lose.barcode,

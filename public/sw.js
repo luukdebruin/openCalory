@@ -1,5 +1,5 @@
 // openCalory Vanilla PWA Service Worker (Zero-dependency, Next.js 16 Turbopack compatible)
-const CACHE_NAME = 'opencalory-v6';
+const CACHE_NAME = 'opencalory-v7';
 
 const PRECACHE_ASSETS = [
   '/',

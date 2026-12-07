@@ -1,12 +1,14 @@
 'use client';
 
 import React, { useEffect, useRef } from 'react';
+import dynamic from 'next/dynamic';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '@/lib/db/opencalory-db';
 import { shouldAutoOpenOnboarding } from '@/lib/nutrition/onboarding';
 import { useLoggerStore } from '@/stores/logger-store';
 import { isTestEnvironment } from '@/lib/motion';
-import { OnboardingWizard } from './onboarding-wizard';
+
+const OnboardingWizard = dynamic(() => import('./onboarding-wizard').then((m) => m.OnboardingWizard), { ssr: false });
 
 export interface OnboardingWizardGateProps {
   initialSyncDone: boolean;
@@ -57,6 +59,10 @@ export function OnboardingWizardGate({
       cancelled = true;
     };
   }, [initialSyncDone, forceAutoOpen, openOnboarding]);
+
+  if (!isOnboardingOpen) {
+    return null;
+  }
 
   return (
     <OnboardingWizard

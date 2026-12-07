@@ -7,6 +7,7 @@ import React, {
   useEffect,
   useSyncExternalStore,
 } from "react";
+import { THEME_STORAGE_KEY } from "./theme-boot";
 
 export type Theme = "dark" | "light" | "system";
 export type ResolvedTheme = "dark" | "light";
@@ -17,7 +18,7 @@ interface ThemeContextType {
   resolvedTheme: ResolvedTheme;
 }
 
-const STORAGE_KEY = "opencalory-theme";
+const STORAGE_KEY = THEME_STORAGE_KEY;
 const DEFAULT_THEME: Theme = "dark";
 
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
@@ -128,7 +129,7 @@ function applyThemeClass(resolved: ResolvedTheme, animate = false) {
   root.classList.add(resolved);
 
   // Sync iOS Safari status-bar / bottom-bar tint with the active in-app theme
-  const themeColor = resolved === "light" ? "#f2f4f8" : "#1e2229";
+  const themeColor = resolved === "light" ? "#f2f2f2" : "#141414";
   const existing = document.querySelectorAll('meta[name="theme-color"]');
   if (existing.length > 0) {
     existing.forEach((meta) => {

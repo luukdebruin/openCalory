@@ -588,12 +588,12 @@ export function CustomFoodModal({
               type="button"
               disabled={isOcrLoading}
               onClick={() => fileInputRef.current?.click()}
-              className="tactile-press w-full py-2.5 px-4 rounded-full bg-[var(--macro-calories)]/15 hover:bg-[var(--macro-calories)]/25 text-[var(--macro-calories)] font-semibold text-xs flex items-center justify-center gap-2 disabled:opacity-50"
+              className="tactile-press w-full py-2.5 px-4 rounded-full bg-[var(--macro-calories)]/15 hover:bg-[var(--macro-calories)]/25 text-[var(--macro-calories-text)] font-semibold text-xs flex items-center justify-center gap-2 disabled:opacity-50"
             >
               {isOcrLoading ? (
-                <Loader2 className="w-4 h-4 animate-spin text-[var(--macro-calories)]" aria-hidden="true" />
+                <Loader2 className="w-4 h-4 animate-spin text-[var(--macro-calories-text)]" aria-hidden="true" />
               ) : (
-                <Sparkles className="w-4 h-4 text-[var(--macro-calories)]" aria-hidden="true" />
+                <Sparkles className="w-4 h-4 text-[var(--macro-calories-text)]" aria-hidden="true" />
               )}
               <span>{isOcrLoading ? 'Scanning Label with AI...' : 'Scan Nutrition Label (AI OCR)'}</span>
             </button>
@@ -782,7 +782,7 @@ export function CustomFoodModal({
               </div>
             </div>
           </div>
-          {servingError && <p className="text-[11px] text-[var(--neutral-over)]">{servingError}</p>}
+          {servingError && <p role="alert" className="text-[11px] text-status-error">{servingError}</p>}
 
           <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
             <span className="text-xs font-semibold text-foreground">

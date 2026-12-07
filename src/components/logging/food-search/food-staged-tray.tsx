@@ -3,6 +3,9 @@
 import React from 'react';
 import { X } from 'lucide-react';
 import type { FoodLogEntry } from '@/types/nutrition';
+import { foodEmoji } from './food-emoji';
+
+const MASS_UNITS = new Set(['g', 'ml']);
 
 export interface FoodStagedTrayProps {
   stagedEntries: FoodLogEntry[];
@@ -13,6 +16,10 @@ export interface FoodStagedTrayProps {
   onLogAll: () => void;
 }
 
+function formatAmount(item: FoodLogEntry): string {
+  return MASS_UNITS.has(item.unit) ? `${item.amount}${item.unit}` : `${item.amount} ${item.unit}`;
+}
+
 export const FoodStagedTray = React.memo(function FoodStagedTray({
   stagedEntries,
   totalStagedCalories,
@@ -21,54 +28,46 @@ export const FoodStagedTray = React.memo(function FoodStagedTray({
   onClearAll,
   onLogAll,
 }: FoodStagedTrayProps) {
-  if (stagedEntries.length === 0) return null;
+  if (stagedEntries.length === 0) {
+    return null;
+  }
 
   return (
-    <div
-      data-testid="multi-add-tray"
-      className="mt-3 pt-2.5 border-t border-border flex flex-col gap-2 shrink-0"
-    >
-      <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+    <div data-testid="multi-add-tray" className="shrink-0 pt-2 pb-3 border-b border-border">
+      <ul className="max-h-48 overflow-y-auto">
         {stagedEntries.map((item) => (
-          <span
-            key={item.id}
-            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-surface-sub border border-border text-[11px] text-foreground shrink-0 tabular-nums"
-          >
-            <span className="max-w-[120px] truncate font-medium">
-              {item.name}
+          <li key={item.id} className="flex items-center gap-3 py-1.5">
+            <span aria-hidden="true" className="w-8 text-center text-2xl leading-none">
+              {foodEmoji(item.name)}
             </span>
-            <span className="text-muted-foreground">
-              ({item.amount}
-              {item.unit === 'g' || item.unit === 'ml'
-                ? item.unit
-                : ` ${item.unit}`}
-              )
-            </span>
+            <div className="flex-1 min-w-0">
+              <p className="text-sm text-foreground truncate">{item.name}</p>
+              <p className="text-xs text-muted-foreground tabular-nums">
+                {formatAmount(item)} &bull; {Math.round(Number(item.nutritionSnapshot.calories) || 0)} Cal
+              </p>
+            </div>
             <button
               type="button"
               onClick={() => onRemoveItem(item.id)}
               aria-label={`Remove staged ${item.name}`}
-              className="text-muted-foreground hover:text-foreground ml-0.5"
+              className="touch-target tactile-press w-8 h-8 rounded-full flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-surface-sub"
             >
-              <X className="w-3 h-3" aria-hidden="true" />
+              <X className="w-4 h-4" aria-hidden="true" />
             </button>
-          </span>
+          </li>
         ))}
-      </div>
-      <div className="flex items-center justify-between gap-2 bg-surface-sub border border-border rounded-2xl px-3 py-2">
-        <div className="text-xs font-semibold text-foreground tabular-nums">
-          {stagedEntries.length}{' '}
-          {stagedEntries.length === 1 ? 'item' : 'items'} &middot;{' '}
-          <span className="text-[var(--macro-calories)]">
-            {totalStagedCalories} kcal
-          </span>
-        </div>
+      </ul>
+
+      <div className="mt-2 flex items-center justify-between gap-2">
+        <p className="text-sm font-semibold text-foreground tabular-nums">
+          {stagedEntries.length} {stagedEntries.length === 1 ? 'item' : 'items'} &middot; {totalStagedCalories} kcal
+        </p>
         <div className="flex items-center gap-1.5">
           <button
             type="button"
             onClick={onClearAll}
             aria-label="Clear staged items"
-            className="tactile-press px-2.5 py-1 rounded-full text-[11px] font-medium text-muted-foreground hover:text-foreground"
+            className="tactile-press px-3 py-1.5 rounded-full text-xs font-medium text-muted-foreground hover:text-foreground"
           >
             Clear
           </button>
@@ -76,7 +75,7 @@ export const FoodStagedTray = React.memo(function FoodStagedTray({
             type="button"
             onClick={onLogAll}
             disabled={isLogging}
-            className="tactile-press px-3.5 py-1.5 rounded-full bg-foreground text-background text-xs font-semibold hover:opacity-90 disabled:opacity-50"
+            className="tactile-press px-4 py-1.5 rounded-full bg-foreground text-background text-xs font-semibold disabled:opacity-50"
           >
             Log All
           </button>

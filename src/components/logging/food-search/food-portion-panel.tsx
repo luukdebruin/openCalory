@@ -18,7 +18,6 @@ export interface FoodPortionPanelProps {
   isLogging: boolean;
   onSelectServingOption: (opt: FoodServingOption) => void;
   onAmountChange: (val: string) => void;
-  onUnitChange: (val: string) => void;
   onSelectPreset: (nextAmount: string, nextUnit: string) => void;
   onStageAndAddAnother: () => void;
   onLogFood: () => void;
@@ -38,7 +37,6 @@ export const FoodPortionPanel = React.memo(function FoodPortionPanel({
   isLogging,
   onSelectServingOption,
   onAmountChange,
-  onUnitChange,
   onSelectPreset,
   onStageAndAddAnother,
   onLogFood,
@@ -120,7 +118,7 @@ export const FoodPortionPanel = React.memo(function FoodPortionPanel({
               aria-label="Portion unit"
               type="text"
               value={unit}
-              onChange={(e) => onUnitChange(e.target.value)}
+              readOnly
               className="w-full px-3 py-2 text-base sm:text-xs font-medium rounded-xl bg-card border border-border focus:outline-none focus:ring-2 focus:ring-ring text-foreground text-center"
             />
           </div>
@@ -181,13 +179,13 @@ export const FoodPortionPanel = React.memo(function FoodPortionPanel({
             <span className="text-xs font-semibold text-foreground">
               Scaled Nutrition
             </span>
-            <span className="text-xs font-bold text-[var(--macro-calories)] tabular-nums">
+            <span className="text-xs font-bold text-[var(--macro-calories-text)] tabular-nums">
               {scaledNutrition.macros.calories} kcal
             </span>
           </div>
           <div className="grid grid-cols-4 gap-2 text-center">
             <div className="bg-surface-sub border border-border rounded-xl p-2">
-              <span className="text-[10px] text-[var(--macro-protein)] font-semibold block">
+              <span className="text-[10px] text-[var(--macro-protein-text)] font-semibold block">
                 Protein
               </span>
               <span className="text-xs font-semibold tabular-nums text-foreground">
@@ -195,7 +193,7 @@ export const FoodPortionPanel = React.memo(function FoodPortionPanel({
               </span>
             </div>
             <div className="bg-surface-sub border border-border rounded-xl p-2">
-              <span className="text-[10px] text-[var(--macro-carbs)] font-semibold block">
+              <span className="text-[10px] text-[var(--macro-carbs-text)] font-semibold block">
                 Carbs
               </span>
               <span className="text-xs font-semibold tabular-nums text-foreground">
@@ -203,7 +201,7 @@ export const FoodPortionPanel = React.memo(function FoodPortionPanel({
               </span>
             </div>
             <div className="bg-surface-sub border border-border rounded-xl p-2">
-              <span className="text-[10px] text-[var(--macro-fat)] font-semibold block">
+              <span className="text-[10px] text-[var(--macro-fat-text)] font-semibold block">
                 Fat
               </span>
               <span className="text-xs font-semibold tabular-nums text-foreground">
@@ -211,7 +209,7 @@ export const FoodPortionPanel = React.memo(function FoodPortionPanel({
               </span>
             </div>
             <div className="bg-surface-sub border border-border rounded-xl p-2">
-              <span className="text-[10px] text-[var(--macro-fiber)] font-semibold block">
+              <span className="text-[10px] text-[var(--macro-fiber-text)] font-semibold block">
                 Fiber
               </span>
               <span className="text-xs font-semibold tabular-nums text-foreground">

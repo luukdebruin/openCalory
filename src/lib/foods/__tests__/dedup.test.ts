@@ -446,4 +446,64 @@ describe('deduplicateSearchResults', () => {
     const result = deduplicateSearchResults([rawRice, cookedRice]);
     expect(result).toHaveLength(2);
   });
+
+  it('keeps a custom perServing food free of catalog gram options', () => {
+    const customShake = makeSearchFood({
+      id: 'custom:shake',
+      source: 'custom_food',
+      accuracyTier: undefined,
+      category: undefined,
+      name: 'Protein Shake',
+      basis: 'perServing',
+      servingSize: 1,
+      servingUnit: 'serving',
+      servingWeightGrams: undefined,
+      servingOptions: undefined,
+      nutrientsPerBasis: { calories: 200, protein: 30, carbs: 5, fat: 3, fiber: 0 },
+    });
+    const catalogShake = makeSearchFood({
+      id: 'catalog:shake',
+      source: 'catalog',
+      accuracyTier: 2,
+      category: undefined,
+      name: 'Protein Shake',
+      servingOptions: [
+        { id: 'scoop', label: 'scoop (30g)', unit: 'scoop', grams: 30, defaultAmount: 1 },
+        { id: 'g', label: 'g', unit: 'g', grams: 1, defaultAmount: 100 },
+      ],
+    });
+
+    const result = deduplicateSearchResults([customShake, catalogShake]);
+    expect(result).toHaveLength(1);
+    expect(result[0].id).toBe('custom:shake');
+    expect(result[0].servingOptions).toBeUndefined();
+  });
+
+  it('does not merge serving options across nutrition bases', () => {
+    const perServing = makeSearchFood({
+      id: 'off:bar',
+      source: 'off',
+      accuracyTier: 1,
+      category: undefined,
+      name: 'Granola Bar',
+      basis: 'perServing',
+      servingSize: 1,
+      servingUnit: 'bar',
+      servingWeightGrams: undefined,
+      servingOptions: [{ id: 'bar', label: 'bar', unit: 'bar', grams: 0, defaultAmount: 1 }],
+    });
+    const per100g = makeSearchFood({
+      id: 'catalog:bar',
+      source: 'catalog',
+      accuracyTier: 3,
+      category: undefined,
+      name: 'Granola Bar',
+      servingOptions: [{ id: 'g', label: 'g', unit: 'g', grams: 1, defaultAmount: 100 }],
+    });
+
+    const result = deduplicateSearchResults([perServing, per100g]);
+    expect(result).toHaveLength(1);
+    expect(result[0].basis).toBe('perServing');
+    expect(result[0].servingOptions?.map((o) => o.id)).toEqual(['bar']);
+  });
 });

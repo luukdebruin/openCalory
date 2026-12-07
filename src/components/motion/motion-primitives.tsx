@@ -17,7 +17,6 @@ import {
   EASE_EXPRESSIVE,
   SPRING_EXPRESSIVE,
   SPRING_SHEET,
-  SPRING_SNAPPY,
   isTestEnvironment,
   type TransitionDirection,
 } from "@/lib/motion";
@@ -244,15 +243,3 @@ export function ShakeOnError({
     </motion.div>
   );
 }
-
-export const TACTILE_BUTTON_MOTION = {
-  whileHover: { scale: 1.035, y: -1.5 },
-  whileTap: { scale: 0.94 },
-  transition: SPRING_SNAPPY,
-} as const;
-
-export const TACTILE_CARD_MOTION = {
-  whileHover: { y: -5, scale: 1.01 },
-  whileTap: { scale: 0.985 },
-  transition: SPRING_EXPRESSIVE,
-} as const;

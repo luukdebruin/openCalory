@@ -903,7 +903,7 @@ describe('Recipe Builder, Date Copy & Unified Log Views', () => {
       expect(recipe.totalGrams).toBe(100);
       // Per 100g calories must be 144 kcal (144 * 100 / 100), NOT 7200 kcal!
       expect(recipe.nutrientsPerBasis.calories).toBe(144);
-      expect(recipe.nutrientsPerBasis.protein).toBe(13); // round(12.6)
+      expect(recipe.nutrientsPerBasis.protein).toBe(12.6);
 
       // 2. Test in RecipeBuilderModal with a perServing staple food item
       const { setStaplesCache } = await import('@/lib/foods/staples-search');

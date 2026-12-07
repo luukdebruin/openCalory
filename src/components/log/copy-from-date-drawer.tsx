@@ -120,7 +120,7 @@ function CopyFromDateContent({ targetDate, onClose }: { targetDate: string; onCl
 
         <div className="shrink-0 flex items-center justify-between pb-3 border-b border-border gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-8 h-8 rounded-xl bg-surface-sub border border-border/60 flex items-center justify-center text-[var(--macro-calories)] shrink-0">
+            <div className="w-8 h-8 rounded-xl bg-surface-sub border border-border/60 flex items-center justify-center text-[var(--macro-calories-text)] shrink-0">
               <CopyPlus className="w-4 h-4" aria-hidden="true" />
             </div>
             <div className="min-w-0">
@@ -139,7 +139,7 @@ function CopyFromDateContent({ targetDate, onClose }: { targetDate: string; onCl
           <div className="bg-surface-sub border border-border rounded-2xl p-3 space-y-2.5">
             <div className="flex items-center justify-between gap-3">
               <label htmlFor="copy-source-date" className="flex items-center gap-2 text-xs font-semibold text-foreground shrink-0">
-                <Calendar className="w-3.5 h-3.5 text-[var(--macro-calories)]" aria-hidden="true" />
+                <Calendar className="w-3.5 h-3.5 text-[var(--macro-calories-text)]" aria-hidden="true" />
                 <span>Source Date</span>
               </label>
               <input
@@ -172,7 +172,7 @@ function CopyFromDateContent({ targetDate, onClose }: { targetDate: string; onCl
             <div className="flex items-center justify-between gap-2 px-1 text-xs">
               <span className="text-muted-foreground tabular-nums">
                 <strong className="text-foreground">{selectedEntries.length}</strong> of {entries.length} selected &middot;{' '}
-                <strong className="text-[var(--macro-calories)]">{selectedCalories.toLocaleString()} kcal</strong>
+                <strong className="text-[var(--macro-calories-text)]">{selectedCalories.toLocaleString()} kcal</strong>
               </span>
               <button
                 type="button"
@@ -220,9 +220,9 @@ function CopyFromDateContent({ targetDate, onClose }: { targetDate: string; onCl
                           {Math.round(snap?.calories ?? 0)} kcal
                         </div>
                         <div className="text-[10px] text-muted-foreground">
-                          <span className="text-[var(--macro-protein)]">{Math.round(snap?.protein ?? 0)}P</span> &middot;{' '}
-                          <span className="text-[var(--macro-carbs)]">{Math.round(snap?.carbs ?? 0)}C</span> &middot;{' '}
-                          <span className="text-[var(--macro-fat)]">{Math.round(snap?.fat ?? 0)}F</span>
+                          <span className="text-[var(--macro-protein-text)]">{Math.round(snap?.protein ?? 0)}P</span> &middot;{' '}
+                          <span className="text-[var(--macro-carbs-text)]">{Math.round(snap?.carbs ?? 0)}C</span> &middot;{' '}
+                          <span className="text-[var(--macro-fat-text)]">{Math.round(snap?.fat ?? 0)}F</span>
                         </div>
                       </div>
                     </label>
@@ -234,7 +234,7 @@ function CopyFromDateContent({ targetDate, onClose }: { targetDate: string; onCl
         </div>
 
         {errorMessage && (
-          <div role="alert" className="mb-3 p-2.5 rounded-xl bg-surface-sub border border-border text-[var(--neutral-over)] text-xs flex items-center gap-2 shrink-0">
+          <div role="alert" className="mb-3 p-2.5 rounded-xl bg-surface-sub border border-border text-status-error text-xs flex items-center gap-2 shrink-0">
             <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span>{errorMessage}</span>
           </div>

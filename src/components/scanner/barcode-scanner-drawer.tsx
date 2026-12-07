@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import dynamic from 'next/dynamic';
 import { ScanBarcode, X, CameraOff, Search, Check, Loader2, AlertTriangle, ArrowLeft, Plus, Edit } from 'lucide-react';
 import { db, generateId } from '@/lib/db/opencalory-db';
 import { getServingOptionsForFood, scaleFoodByOption } from '@/lib/nutrition/scaling';
@@ -9,9 +10,10 @@ import { lookupBarcodeWaterfall, BarcodeLookupResult } from '@/hooks/use-barcode
 import { startBarcodeVideoScan } from '@/lib/scanner/barcode-decoder';
 import { useLoggerStore, getTodayIsoDate, formatHumanDate } from '@/stores/logger-store';
 import { useLocalOnlyConfig } from '@/lib/config/local-only';
-import { CustomFoodModal } from '@/components/recipes/custom-food-modal';
-import { AddBarcodeProductModal } from './add-barcode-product-modal';
 import type { FoodItem, FoodLogEntry, FoodServingOption } from '@/types/nutrition';
+
+const CustomFoodModal = dynamic(() => import('@/components/recipes/custom-food-modal').then((m) => m.CustomFoodModal), { ssr: false });
+const AddBarcodeProductModal = dynamic(() => import('./add-barcode-product-modal').then((m) => m.AddBarcodeProductModal), { ssr: false });
 
 const nowMs = () => Date.now();
 
@@ -23,10 +25,10 @@ export interface BarcodeScannerDrawerProps {
 }
 
 const MACRO_CARDS = [
-  { key: 'protein', label: 'Protein', cls: 'text-[var(--macro-protein)]' },
-  { key: 'carbs', label: 'Carbs', cls: 'text-[var(--macro-carbs)]' },
-  { key: 'fat', label: 'Fat', cls: 'text-[var(--macro-fat)]' },
-  { key: 'fiber', label: 'Fiber', cls: 'text-[var(--macro-fiber)]' },
+  { key: 'protein', label: 'Protein', cls: 'text-[var(--macro-protein-text)]' },
+  { key: 'carbs', label: 'Carbs', cls: 'text-[var(--macro-carbs-text)]' },
+  { key: 'fat', label: 'Fat', cls: 'text-[var(--macro-fat-text)]' },
+  { key: 'fiber', label: 'Fiber', cls: 'text-[var(--macro-fiber-text)]' },
 ] as const;
 
 const METRIC_PRESETS = [50, 100, 150, 200, 250];
@@ -217,7 +219,7 @@ function BarcodeScannerContent({ date, mealSlot, onClose }: Omit<BarcodeScannerD
                   <ArrowLeft className="w-4 h-4" aria-hidden="true" />
                 </button>
               ) : (
-                <div className="w-8 h-8 rounded-xl bg-[var(--macro-protein)]/15 flex items-center justify-center text-[var(--macro-protein)]">
+                <div className="w-8 h-8 rounded-xl bg-[var(--macro-protein)]/15 flex items-center justify-center text-[var(--macro-protein-text)]">
                   <ScanBarcode className="w-4 h-4" aria-hidden="true" />
                 </div>
               )}
@@ -357,7 +359,7 @@ function BarcodeScannerContent({ date, mealSlot, onClose }: Omit<BarcodeScannerD
                 <div className="space-y-2">
                   <div className="flex items-center justify-between px-1">
                     <span className="text-xs font-semibold text-foreground">Scaled Nutrition</span>
-                    <span className="text-xs font-bold text-[var(--macro-calories)] tabular-nums">{scaledNutrition.macros.calories} kcal</span>
+                    <span className="text-xs font-bold text-[var(--macro-calories-text)] tabular-nums">{scaledNutrition.macros.calories} kcal</span>
                   </div>
                   <div className="grid grid-cols-4 gap-2 text-center">
                     {MACRO_CARDS.map((m) => (
@@ -393,7 +395,7 @@ function BarcodeScannerContent({ date, mealSlot, onClose }: Omit<BarcodeScannerD
                 className={`w-12 h-12 rounded-2xl flex items-center justify-center ${
                   lookupResult.status === 'offline-miss'
                     ? 'bg-[var(--neutral-over)]/15 text-[var(--neutral-over)]'
-                    : 'bg-[var(--macro-calories)]/15 text-[var(--macro-calories)]'
+                    : 'bg-[var(--macro-calories)]/15 text-[var(--macro-calories-text)]'
                 }`}
               >
                 {lookupResult.status === 'offline-miss' ? <AlertTriangle className="w-6 h-6" aria-hidden="true" /> : <Search className="w-6 h-6" aria-hidden="true" />}
@@ -414,6 +416,17 @@ function BarcodeScannerContent({ date, mealSlot, onClose }: Omit<BarcodeScannerD
                 </p>
               </div>
               <div className="pt-2 w-full space-y-2">
+                {lookupResult.status === 'offline-miss' && !onlineLookupPaused && (
+                  <button
+                    type="button"
+                    onClick={() => void handleLookup(missingBarcode)}
+                    disabled={isLookingUp}
+                    className="macro-spring active:scale-95 w-full py-2.5 px-4 rounded-full bg-surface-sub hover:bg-card text-foreground font-semibold text-xs disabled:opacity-50 flex items-center justify-center gap-1.5"
+                  >
+                    {isLookingUp && <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />}
+                    <span>Retry Lookup</span>
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => setIsAddModalOpen(true)}
@@ -452,7 +465,7 @@ function BarcodeScannerContent({ date, mealSlot, onClose }: Omit<BarcodeScannerD
                     </div>
                     {isLookingUp && detectedBarcode && (
                       <div className="absolute inset-0 bg-black/70 backdrop-blur-xs flex flex-col items-center justify-center gap-2 z-10">
-                        <Loader2 className="w-6 h-6 animate-spin text-[var(--macro-calories)]" aria-hidden="true" />
+                        <Loader2 className="w-6 h-6 animate-spin text-[var(--macro-calories-text)]" aria-hidden="true" />
                         <span className="text-xs font-medium text-foreground">
                           Looking up <span className="font-mono">{detectedBarcode}</span>...
                         </span>

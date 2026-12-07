@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import dynamic from 'next/dynamic';
 import {
   Camera,
   Upload,
@@ -20,6 +21,7 @@ import {
 import { useLoggerStore, getTodayIsoDate, AiDraftItem } from '@/stores/logger-store';
 import { db, generateId } from '@/lib/db/opencalory-db';
 import { scaleNutrition } from '@/lib/nutrition/scaling';
+import { round1 } from '@/lib/nutrition/rounding';
 import { resolveNewMealSlot } from '@/lib/nutrition/meal-category';
 import { RDA_MICRONUTRIENT_METADATA } from '@/lib/nutrition/daily-summary';
 import { compressImageToJpeg } from '@/lib/media/image-compress';
@@ -30,9 +32,7 @@ import {
   type AiProgressPhase,
 } from '@/lib/ai/meal-scan-progress';
 import { SyncUnlockCard } from '@/components/auth/sync-unlock-modal';
-import { RecipeBuilderModal } from '@/components/recipes/recipe-builder-modal';
 import { HitlIngredientRow } from './hitl-ingredient-row';
-import { HitlVerificationSwapModal } from './hitl-verification-swap-modal';
 import type {
   CustomRecipeIngredient,
   FoodLogEntry,
@@ -40,6 +40,9 @@ import type {
   MacroNutrients,
   Micronutrients,
 } from '@/types/nutrition';
+
+const RecipeBuilderModal = dynamic(() => import('@/components/recipes/recipe-builder-modal').then((m) => m.RecipeBuilderModal), { ssr: false });
+const HitlVerificationSwapModal = dynamic(() => import('./hitl-verification-swap-modal').then((m) => m.HitlVerificationSwapModal), { ssr: false });
 
 const STAGE3_EXTENDED_NUTRIENTS = [
   { key: 'sugarG', name: 'Sugar', unit: 'g' },
@@ -190,7 +193,7 @@ export function tryDeterministicRefine(items: AiDraftItem[], instruction: string
     const idx = findSingleTargetIndex(items, scaleMatch[2]);
     if (idx !== -1) {
       return items.map((it, i) =>
-        i === idx ? { ...it, grams: Math.max(1, Math.round(it.grams * factor * 10) / 10) } : it
+        i === idx ? { ...it, grams: Math.max(1, round1(it.grams * factor)) } : it
       );
     }
   }
@@ -851,10 +854,10 @@ export function AiMealScannerSheet({
   );
 
   const summaryMacroColumns = [
-    { val: totalProtein, label: 'Prot', cls: 'text-[var(--macro-protein)]' },
-    { val: totalCarbs, label: 'Carb', cls: 'text-[var(--macro-carbs)]' },
-    { val: totalFat, label: 'Fat', cls: 'text-[var(--macro-fat)]' },
-    { val: totalFiber, label: 'Fib', cls: 'text-[var(--macro-fiber)]', testId: 'hitl-total-fiber' },
+    { val: totalProtein, label: 'Prot', cls: 'text-[var(--macro-protein-text)]' },
+    { val: totalCarbs, label: 'Carb', cls: 'text-[var(--macro-carbs-text)]' },
+    { val: totalFat, label: 'Fat', cls: 'text-[var(--macro-fat-text)]' },
+    { val: totalFiber, label: 'Fib', cls: 'text-[var(--macro-fiber-text)]', testId: 'hitl-total-fiber' },
   ];
 
   return (
@@ -889,7 +892,7 @@ export function AiMealScannerSheet({
                   <ArrowLeft className="w-4 h-4" aria-hidden="true" />
                 </button>
               ) : (
-                <div className="w-8 h-8 rounded-xl bg-[var(--macro-calories)]/15 flex items-center justify-center text-[var(--macro-calories)]">
+                <div className="w-8 h-8 rounded-xl bg-[var(--macro-calories)]/15 flex items-center justify-center text-[var(--macro-calories-text)]">
                   <Sparkles className="w-4 h-4" aria-hidden="true" />
                 </div>
               )}
@@ -970,7 +973,7 @@ export function AiMealScannerSheet({
                     onClick={() => uploadInputRef.current?.click()}
                     className="w-full rounded-2xl border-2 border-dashed border-border hover:border-[var(--macro-calories)]/60 bg-surface-sub/50 flex flex-col items-center justify-center p-5 transition-colors cursor-pointer"
                   >
-                    <div className="w-12 h-12 rounded-full bg-[var(--macro-calories)]/15 flex items-center justify-center text-[var(--macro-calories)] mb-2.5">
+                    <div className="w-12 h-12 rounded-full bg-[var(--macro-calories)]/15 flex items-center justify-center text-[var(--macro-calories-text)] mb-2.5">
                       <Camera className="w-6 h-6" aria-hidden="true" />
                     </div>
                     <span className="text-xs font-semibold text-foreground">Take photo or upload image</span>
@@ -1133,7 +1136,7 @@ export function AiMealScannerSheet({
                     <div className="flex items-baseline gap-1">
                       <span
                         data-testid="hitl-total-calories"
-                        className="text-xl font-bold text-[var(--macro-calories)] tabular-nums tracking-tight"
+                        className="text-xl font-bold text-[var(--macro-calories-text)] tabular-nums tracking-tight"
                       >
                         {Math.round(totalCalories)}
                       </span>
@@ -1147,7 +1150,7 @@ export function AiMealScannerSheet({
                   {summaryMacroColumns.map((col) => (
                     <div key={col.label}>
                       <span className={`block font-bold ${col.cls}`} data-testid={col.testId}>
-                        {Math.round(col.val * 10) / 10}g
+                        {round1(col.val)}g
                       </span>
                       <span className="text-[10px] uppercase">{col.label}</span>
                     </div>
@@ -1178,7 +1181,7 @@ export function AiMealScannerSheet({
                         <div key={meta.key} className="flex items-center justify-between gap-1">
                           <span className="text-muted-foreground truncate">{meta.name}</span>
                           <span className="font-semibold text-foreground shrink-0">
-                            {Math.round((totalMicros[meta.key] ?? 0) * 10) / 10}{meta.unit}
+                            {round1(totalMicros[meta.key] ?? 0)}{meta.unit}
                           </span>
                         </div>
                       ))}
@@ -1247,7 +1250,7 @@ export function AiMealScannerSheet({
                     {isRefining ? (
                       <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
                     ) : (
-                      <Send className="w-3.5 h-3.5 text-[var(--macro-calories)]" aria-hidden="true" />
+                      <Send className="w-3.5 h-3.5 text-[var(--macro-calories-text)]" aria-hidden="true" />
                     )}
                     <span>Refine</span>
                   </button>
@@ -1260,7 +1263,7 @@ export function AiMealScannerSheet({
                     disabled={isSubmittingLog || !aiDraft?.items.length}
                     className="tactile-press py-2.5 px-4 rounded-full bg-surface-sub border border-border text-foreground hover:bg-card font-semibold text-xs disabled:opacity-50 flex items-center justify-center gap-1.5 shrink-0"
                   >
-                    <ChefHat className="w-3.5 h-3.5 text-[var(--macro-calories)]" aria-hidden="true" />
+                    <ChefHat className="w-3.5 h-3.5 text-[var(--macro-calories-text)]" aria-hidden="true" />
                     <span>Save as Recipe</span>
                   </button>
 

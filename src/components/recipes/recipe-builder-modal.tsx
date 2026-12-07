@@ -23,6 +23,7 @@ import type {
   NutritionBasis,
 } from '@/types/nutrition';
 import { X, Plus, Trash2, ChefHat, Search, Check, Loader2, RotateCcw } from 'lucide-react';
+import { round1 } from '@/lib/nutrition/rounding';
 
 export { foodLogEntryToRecipeIngredient, foodLogEntriesToRecipeIngredients };
 
@@ -36,10 +37,10 @@ const MANUAL_MACRO_INPUTS = [
   { key: 'fiber', placeholder: 'Fiber (g)', ariaLabel: 'Fiber (g)', cls: 'col-span-2 sm:col-span-1' },
 ] as const;
 const PREVIEW_MACROS = [
-  { key: 'protein', label: 'Pro', cls: 'text-[var(--macro-protein)]' },
-  { key: 'carbs', label: 'Carb', cls: 'text-[var(--macro-carbs)]' },
-  { key: 'fat', label: 'Fat', cls: 'text-[var(--macro-fat)]' },
-  { key: 'fiber', label: 'Fib', cls: 'text-[var(--macro-fiber)]' },
+  { key: 'protein', label: 'Pro', cls: 'text-[var(--macro-protein-text)]' },
+  { key: 'carbs', label: 'Carb', cls: 'text-[var(--macro-carbs-text)]' },
+  { key: 'fat', label: 'Fat', cls: 'text-[var(--macro-fat-text)]' },
+  { key: 'fiber', label: 'Fib', cls: 'text-[var(--macro-fiber-text)]' },
 ] as const;
 const SUB_INPUT_CLS =
   'bg-surface-sub rounded-xl px-2.5 py-2 text-base sm:text-xs text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring tabular-nums';
@@ -470,7 +471,7 @@ export function RecipeBuilderModal({
         <div className="w-9 h-1 rounded-full bg-border mx-auto mt-3 mb-1 shrink-0 sm:hidden" aria-hidden="true" />
         <div className="shrink-0 flex items-center justify-between px-5 py-3.5 sm:py-4 border-b border-border">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-2xl bg-[var(--macro-calories)]/15 flex items-center justify-center text-[var(--macro-calories)]">
+            <div className="w-9 h-9 rounded-2xl bg-[var(--macro-calories)]/15 flex items-center justify-center text-[var(--macro-calories-text)]">
               <ChefHat className="w-4 h-4" aria-hidden="true" />
             </div>
             <div>
@@ -576,7 +577,7 @@ export function RecipeBuilderModal({
                 aria-checked={overrideCookedWeight}
                 aria-label="Override Cooked Weight (meal prep yield)"
                 onClick={() => setOverrideCookedWeight((p) => !p)}
-                className={`tactile-press relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors ${
+                className={`touch-target tactile-press relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors ${
                   overrideCookedWeight ? 'bg-foreground' : 'bg-card border border-border'
                 }`}
               >
@@ -618,14 +619,14 @@ export function RecipeBuilderModal({
               <span className="text-[11px] text-muted-foreground font-medium">
                 Preview ({basis === 'perServing' ? '1 serving' : '100g'})
               </span>
-              <div className="text-base font-bold text-[var(--macro-calories)] tabular-nums mt-0.5">
-                {previewNutrients.calories} <span className="text-xs font-normal text-muted-foreground">kcal</span>
+              <div className="text-base font-bold text-[var(--macro-calories-text)] tabular-nums mt-0.5">
+                {Math.round(previewNutrients.calories)} <span className="text-xs font-normal text-muted-foreground">kcal</span>
               </div>
             </div>
             <div className="flex gap-3 text-right text-xs tabular-nums">
               {PREVIEW_MACROS.map((m) => (
                 <div key={m.key}>
-                  <div className={`${m.cls} font-semibold`}>{previewNutrients[m.key]}g</div>
+                  <div className={`${m.cls} font-semibold`}>{round1(previewNutrients[m.key])}g</div>
                   <div className="text-[10px] text-muted-foreground">{m.label}</div>
                 </div>
               ))}
@@ -698,7 +699,7 @@ export function RecipeBuilderModal({
                 className="w-full bg-surface-sub rounded-xl pl-8 pr-8 py-2 text-base sm:text-xs text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring"
               />
               {isSearching && (
-                <Loader2 className="w-3.5 h-3.5 text-[var(--macro-calories)] animate-spin absolute right-3 top-1/2 -translate-y-1/2" aria-hidden="true" />
+                <Loader2 className="w-3.5 h-3.5 text-[var(--macro-calories-text)] animate-spin absolute right-3 top-1/2 -translate-y-1/2" aria-hidden="true" />
               )}
             </div>
 
@@ -759,7 +760,7 @@ export function RecipeBuilderModal({
               type="submit"
               className="tactile-press w-full flex items-center justify-center gap-1.5 py-2 rounded-full bg-surface-sub hover:bg-surface-elevated text-foreground font-semibold"
             >
-              <Plus className="w-3.5 h-3.5 text-[var(--macro-calories)]" aria-hidden="true" />
+              <Plus className="w-3.5 h-3.5 text-[var(--macro-calories-text)]" aria-hidden="true" />
               <span>Add Ingredient</span>
             </button>
           </form>

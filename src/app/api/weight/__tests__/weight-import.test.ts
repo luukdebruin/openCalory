@@ -228,6 +228,26 @@ describe('POST /api/weight/import & echo-loop prevention', () => {
     expect((await nyRes.json()).id).toBe('w_apple_health_2026-11-30');
   });
 
+  it('derives the date from recorded_at in the given tz when date is omitted', async () => {
+    process.env.SHORTCUT_API_KEY = 'shortcut-secret';
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-12-03T10:00:00.000Z'));
+
+    // 2026-12-01T03:00Z is 2026-11-30 22:00 in America/New_York
+    const res = await POST(
+      makeImportRequest({
+        weight_kg: 71.1,
+        recorded_at: '2026-12-01T03:00:00.000Z',
+        tz: 'America/New_York',
+      })
+    );
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as { id: string; date: string; recorded_at: string };
+    expect(body.id).toBe('w_apple_health_2026-11-30');
+    expect(body.date).toBe('2026-11-30');
+    expect(body.recorded_at).toBe('2026-12-01T03:00:00.000Z');
+  });
+
   it('prevents echo loops: GET /api/weight/latest excludes apple_health imports by default and returns them only with includeImported=1', async () => {
     process.env.SHORTCUT_API_KEY = 'shortcut-secret';
     vi.useFakeTimers();

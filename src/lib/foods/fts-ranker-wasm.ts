@@ -39,15 +39,6 @@ export function setFtsRankerWasmDisabled(disabled: boolean): void {
   wasmDisabled = disabled;
 }
 
-export function resetFtsRankerWasmForTests(): void {
-  wasmExports = null;
-  initPromise = null;
-  wasmDisabled = false;
-  cachedMemBuf = null;
-  cachedU8 = null;
-  cachedDv = null;
-}
-
 export async function initFtsRankerWasmFromBytes(bytes: BufferSource): Promise<boolean> {
   if (wasmExports) return true;
   if (initPromise) return initPromise;

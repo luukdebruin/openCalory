@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { ChevronLeft, ChevronRight, RotateCcw } from 'lucide-react';
@@ -18,6 +19,26 @@ export interface DatePickerPopoverProps {
 
 const WEEKDAY_LABELS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'] as const;
 const pad2 = (n: number) => String(n).padStart(2, '0');
+const INLINE_POPOVER_QUERY = '(min-width: 640px)';
+
+function subscribeViewport(onChange: () => void): () => void {
+  if (typeof window.matchMedia !== 'function') {
+    return () => {};
+  }
+
+  const mq = window.matchMedia(INLINE_POPOVER_QUERY);
+  mq.addEventListener?.('change', onChange);
+  return () => mq.removeEventListener?.('change', onChange);
+}
+
+function isInlineViewport(): boolean {
+  return typeof window.matchMedia !== 'function' || window.matchMedia(INLINE_POPOVER_QUERY).matches;
+}
+
+// Mobile renders full-screen on <body> so page stacking contexts can't put the bottom nav above it
+function DialogLayer({ inline, children }: { inline: boolean; children: React.ReactNode }) {
+  return inline ? children : createPortal(children, document.body);
+}
 
 function getTodayIsoDate(): string {
   const d = new Date();
@@ -43,6 +64,7 @@ export function DatePickerPopover({
   const [viewMonth, setViewMonth] = useState(() => parseIsoMonth(activeDate));
   const popoverRef = useRef<HTMLDivElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const isInline = useSyncExternalStore(subscribeViewport, isInlineViewport, () => true);
   useFocusTrap(popoverRef, isOpen);
 
   useLayoutEffect(() => {
@@ -72,7 +94,12 @@ export function DatePickerPopover({
       if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setIsOpen(false); }
     };
     const onPointerDown = (e: MouseEvent) => {
-      if (containerRef.current && !containerRef.current.contains(e.target as Node)) setIsOpen(false);
+      const target = e.target as Node;
+      if (containerRef.current?.contains(target) || popoverRef.current?.contains(target)) {
+        return;
+      }
+
+      setIsOpen(false);
     };
     window.addEventListener('keydown', onKeyDown);
     document.addEventListener('mousedown', onPointerDown);
@@ -114,7 +141,7 @@ export function DatePickerPopover({
         'aria-haspopup': 'dialog',
       })
     ) : (
-      <button type="button" onClick={handleToggle} aria-expanded={isOpen} aria-haspopup="dialog" className="inline-flex items-center">
+      <button type="button" onClick={handleToggle} aria-expanded={isOpen} aria-haspopup="dialog" className="touch-target inline-flex items-center">
         {trigger}
       </button>
     );
@@ -132,7 +159,7 @@ export function DatePickerPopover({
 
       <AnimatePresence>
         {isOpen && (
-          <React.Fragment key="date-picker-dialog">
+          <DialogLayer key="date-picker-dialog" inline={isInline}>
             <motion.div
               data-testid="date-picker-backdrop"
               aria-hidden="true"
@@ -225,7 +252,7 @@ export function DatePickerPopover({
                 </div>
               </div>
             </motion.div>
-          </React.Fragment>
+          </DialogLayer>
         )}
       </AnimatePresence>
     </div>

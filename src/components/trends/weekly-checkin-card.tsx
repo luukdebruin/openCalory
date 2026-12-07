@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { ArrowRight, Check, Sparkles, X } from 'lucide-react';
 import { db } from '@/lib/db/opencalory-db';
+import { markRestored } from '@/lib/db/cloud-sync';
 import {
   applyWeeklyCheckInToGoals,
   type WeeklyCheckInProposal,
@@ -58,7 +59,7 @@ export function WeeklyCheckInCard({
       showUndoToast({
         message: `Updated daily target to ${formatInt(proposal.proposedCalories)} kcal`,
         onUndo: async () => {
-          await db.userGoals.put(previousSnapshot);
+          await db.userGoals.put(markRestored(previousSnapshot));
         },
       });
     } catch (err) {
@@ -97,7 +98,7 @@ export function WeeklyCheckInCard({
       {/* Header */}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-9 h-9 rounded-2xl bg-[var(--macro-calories)]/15 flex items-center justify-center text-[var(--macro-calories)] shrink-0">
+          <div className="w-9 h-9 rounded-2xl bg-[var(--macro-calories)]/15 flex items-center justify-center text-[var(--macro-calories-text)] shrink-0">
             <Sparkles className="w-4 h-4" aria-hidden="true" />
           </div>
           <div className="min-w-0">
@@ -167,7 +168,7 @@ export function WeeklyCheckInCard({
               {formatInt(proposal.currentBaselineCalories)}
             </span>
             <ArrowRight className="w-3.5 h-3.5 text-muted-foreground shrink-0" aria-hidden="true" />
-            <span style={{ color: 'var(--macro-calories)' }}>
+            <span style={{ color: 'var(--macro-calories-text)' }}>
               {formatInt(proposal.proposedCalories)}
             </span>
             <span className="text-xs font-normal text-muted-foreground">kcal</span>
@@ -180,7 +181,7 @@ export function WeeklyCheckInCard({
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
           <span className="text-muted-foreground font-medium">Proposed targets:</span>
           <span>
-            <span className="font-semibold" style={{ color: 'var(--macro-protein)' }}>
+            <span className="font-semibold" style={{ color: 'var(--macro-protein-text)' }}>
               {Math.round(proposedMacros.proteinG)}g
             </span>{' '}
             <span className="text-muted-foreground">P</span>

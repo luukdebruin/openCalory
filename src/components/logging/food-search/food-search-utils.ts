@@ -1,97 +1,11 @@
 import {
   formatPortionUnit,
   getServingOptionsForFood,
+  scaleFoodByOption,
 } from '@/lib/nutrition/scaling';
-import type {
-  CustomRecipe,
-  FoodItem,
-  FoodServingOption,
-} from '@/types/nutrition';
-
-export interface FoodSourceBadge {
-  label: 'Verified' | 'Regional' | 'Branded' | 'Custom';
-  toneClass: string;
-  showGlobe?: boolean;
-}
-
-export function getFoodSourceBadge(food: FoodItem): FoodSourceBadge {
-  if (food.source === 'custom_food' || food.source === 'custom_barcode') {
-    return {
-      label: 'Custom',
-      toneClass: 'bg-purple-500/15 text-purple-500',
-    };
-  }
-  if (food.accuracyTier === 1 || food.accuracyTier === 2) {
-    return {
-      label: 'Verified',
-      toneClass: 'bg-emerald-500/15 text-emerald-500',
-    };
-  }
-  if (
-    food.accuracyTier === 3 ||
-    (food.region && food.region !== 'GLOBAL' && food.source !== 'off')
-  ) {
-    return {
-      label: 'Regional',
-      toneClass: 'bg-sky-500/15 text-sky-500',
-    };
-  }
-  if (
-    food.accuracyTier === 4 ||
-    food.source === 'off' ||
-    food.source === 'fatsecret' ||
-    food.source === 'edamam' ||
-    food.source === 'nutritionix' ||
-    Boolean(food.brand)
-  ) {
-    return {
-      label: 'Branded',
-      toneClass: 'bg-[var(--macro-calories)]/15 text-[var(--macro-calories)]',
-      showGlobe:
-        food.source === 'off' ||
-        food.source === 'fatsecret' ||
-        food.source === 'edamam' ||
-        food.source === 'nutritionix',
-    };
-  }
-  return {
-    label: 'Verified',
-    toneClass: 'bg-emerald-500/15 text-emerald-500',
-  };
-}
-
-export function formatFoodBasisLabel(item: FoodItem): string {
-  const firstOpt = item.servingOptions?.find((o) => o.unit !== 'g' && o.unit !== 'ml');
-  if (item.basis === 'perServing') {
-    const count = item.servingSize > 0 ? item.servingSize : 1;
-    const unitLabel = formatPortionUnit(count, item.servingUnit || 'serving');
-    const gramNote = item.servingWeightGrams ? ` · ${item.servingWeightGrams}g` : '';
-    return `(per ${count} ${unitLabel}${gramNote})`;
-  }
-  if (item.basis === 'per100ml') {
-    return firstOpt ? `(per 100ml · 1 ${firstOpt.unit} = ${firstOpt.grams}ml)` : '(per 100ml)';
-  }
-  return firstOpt ? `(per 100g · 1 ${firstOpt.unit} = ${firstOpt.grams}g)` : '(per 100g)';
-}
-
-export function formatRecipeBasisLabel(recipe: CustomRecipe): string {
-  const effectiveGrams =
-    typeof recipe.cookedWeightGrams === 'number' && recipe.cookedWeightGrams > 0
-      ? recipe.cookedWeightGrams
-      : recipe.totalGrams;
-  const defaultServings = Math.max(1, recipe.defaultServings || 1);
-  const perServingGrams =
-    effectiveGrams > 0 ? Math.round(effectiveGrams / defaultServings) : 0;
-
-  if (recipe.basis === 'perServing') {
-    return perServingGrams > 0
-      ? `(per 1 serving · ${perServingGrams}g)`
-      : '(per 1 serving)';
-  }
-  return perServingGrams > 0
-    ? `(per 100g · 1 serving = ${perServingGrams}g)`
-    : '(per 100g)';
-}
+import { recipeToFoodItem, type SearchableEntry } from '@/lib/foods/search-history';
+import { round1 } from '@/lib/nutrition/rounding';
+import type { FoodItem, FoodServingOption } from '@/types/nutrition';
 
 const COUNTABLE_UNIT_PRIORITY = [
   'large',
@@ -174,5 +88,60 @@ export function resolveDefaultFoodSelection(
     option: preferred,
     amount: initialAmount,
     unit: initialUnit,
+  };
+}
+
+const MASS_UNITS = new Set(['g', 'ml']);
+const ONE_DECIMAL_BELOW = 10;
+
+export interface DefaultServing {
+  food: FoodItem;
+  option: FoodServingOption | undefined;
+  amount: number;
+  unit: string;
+  calories: number;
+  protein: number;
+  fat: number;
+  carbs: number;
+  label: string;
+}
+
+export function entryKey(entry: SearchableEntry): string {
+  return entry.kind === 'recipe' ? `recipe:${entry.recipe.id}` : `food:${entry.food.id}`;
+}
+
+export function entryName(entry: SearchableEntry): string {
+  return entry.kind === 'recipe' ? entry.recipe.name : entry.food.name;
+}
+
+/** 33.4 -> "33", 4.84 -> "4.8", 0.04 -> "0" */
+export function formatMacro(value: number): string {
+  if (value >= ONE_DECIMAL_BELOW) {
+    return String(Math.round(value));
+  }
+  return String(round1(value));
+}
+
+/** The portion a one-tap add logs: last-used portion, else the food's natural serving. */
+export function resolveDefaultServing(entry: SearchableEntry): DefaultServing {
+  const food = entry.kind === 'recipe' ? recipeToFoodItem(entry.recipe) : entry.food;
+  const { option, amount, unit } = resolveDefaultFoodSelection(food, entry.lastAmount, entry.lastUnit);
+  const { macros } = scaleFoodByOption(food, amount, option);
+
+  const showsGrams = option && !MASS_UNITS.has(option.unit) && option.grams > 0;
+  const label = showsGrams
+    ? `${amount} ${unit} (${Math.round(amount * option.grams)} g)`
+    : `${amount} ${unit}`;
+
+  return {
+    food,
+    option,
+    amount,
+    unit,
+    calories: Math.round(macros.calories),
+    protein: macros.protein,
+    fat: macros.fat,
+    carbs: macros.carbs,
+    label,
   };
 }

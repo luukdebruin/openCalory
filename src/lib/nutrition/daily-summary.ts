@@ -1,5 +1,6 @@
 import type { FoodLogEntry, UserGoals } from '@/types/nutrition';
 import { DEFAULT_RDA_MICROS } from '@/lib/nutrition/goals';
+import { round1, round2 } from '@/lib/nutrition/rounding';
 
 export type AdherenceStatus = 'under' | 'near' | 'over';
 
@@ -111,14 +112,6 @@ function safeNum(val: unknown): number {
     return 0;
   }
   return Math.max(0, val);
-}
-
-function round1(val: number): number {
-  return Math.round(val * 10) / 10;
-}
-
-function round2(val: number): number {
-  return Math.round((val + Number.EPSILON) * 100) / 100;
 }
 
 function computeMetric(

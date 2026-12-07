@@ -3,6 +3,7 @@
 import React, { useMemo } from 'react';
 import { Pencil, Plus, Scale, StickyNote, Trash2 } from 'lucide-react';
 import { db } from '@/lib/db/opencalory-db';
+import { markRestored } from '@/lib/db/cloud-sync';
 import type { DailyWeightPoint } from '@/lib/nutrition/adaptive-tdee';
 import { useLoggerStore } from '@/stores/logger-store';
 import { triggerHaptic } from '@/lib/motion';
@@ -53,7 +54,7 @@ export function WeightHistoryList({
       showUndoToast({
         message: `Removed weigh-in (${formatWeight(entry.weightKg, unit)})`,
         onUndo: async () => {
-          await db.weightLogs.put(snapshot);
+          await db.weightLogs.put(markRestored(snapshot));
         },
       });
     } catch (err) {
@@ -69,7 +70,7 @@ export function WeightHistoryList({
     >
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-8 h-8 rounded-xl bg-[var(--macro-fiber)]/15 flex items-center justify-center text-[var(--macro-fiber)] shrink-0">
+          <div className="w-8 h-8 rounded-xl bg-[var(--macro-fiber)]/15 flex items-center justify-center text-[var(--macro-fiber-text)] shrink-0">
             <Scale className="w-4 h-4" aria-hidden="true" />
           </div>
           <div className="min-w-0">

@@ -1,14 +1,13 @@
 'use client';
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import dynamic from 'next/dynamic';
 import { motion } from 'motion/react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, generateId } from '@/lib/db/opencalory-db';
+import { markRestored } from '@/lib/db/cloud-sync';
 import { AppShell } from '@/components/shell/app-shell';
 import { SettingsHeaderLink } from '@/components/shell/settings-header-link';
-import { RecipeBuilderModal } from '@/components/recipes/recipe-builder-modal';
-import { RecipePortionPickerModal } from '@/components/recipes/recipe-portion-picker-modal';
-import { CustomFoodModal } from '@/components/recipes/custom-food-modal';
 import { RecipeCardSkeleton } from '@/components/ui/skeleton';
 import { togglePinEntry } from '@/lib/foods/search-history';
 import { getServingOptionsForFood, scaleFoodByOption } from '@/lib/nutrition/scaling';
@@ -16,16 +15,23 @@ import { resolveNewMealSlot } from '@/lib/nutrition/meal-category';
 import { SPRING_PILL, isTestEnvironment, triggerHaptic } from '@/lib/motion';
 import { PageStagger, StaggerItem } from '@/components/motion/motion-primitives';
 import { useLoggerStore } from '@/stores/logger-store';
-import type { CustomRecipe, FoodItem, FoodLogEntry, MacroNutrients } from '@/types/nutrition';
+import type { CustomRecipe, FoodItem, FoodLogEntry, FoodSource, MacroNutrients } from '@/types/nutrition';
 import { Plus, Search, Trash2, Edit, Utensils, Check, X, Pin, Barcode, Package } from 'lucide-react';
+import { round1 } from '@/lib/nutrition/rounding';
+
+const RecipeBuilderModal = dynamic(() => import('@/components/recipes/recipe-builder-modal').then((m) => m.RecipeBuilderModal), { ssr: false });
+const RecipePortionPickerModal = dynamic(() => import('@/components/recipes/recipe-portion-picker-modal').then((m) => m.RecipePortionPickerModal), { ssr: false });
+const CustomFoodModal = dynamic(() => import('@/components/recipes/custom-food-modal').then((m) => m.CustomFoodModal), { ssr: false });
 
 type LibraryTab = 'recipes' | 'custom-foods';
 
+const CUSTOM_FOOD_SOURCES: FoodSource[] = ['custom_food', 'custom_barcode'];
+
 const MACRO_COLUMNS = [
-  { key: 'protein', label: 'Pro', cls: 'text-[var(--macro-protein)]' },
-  { key: 'carbs', label: 'Carb', cls: 'text-[var(--macro-carbs)]' },
-  { key: 'fat', label: 'Fat', cls: 'text-[var(--macro-fat)]' },
-  { key: 'fiber', label: 'Fib', cls: 'text-[var(--macro-fiber)]' },
+  { key: 'protein', label: 'Pro', cls: 'text-[var(--macro-protein-text)]' },
+  { key: 'carbs', label: 'Carb', cls: 'text-[var(--macro-carbs-text)]' },
+  { key: 'fat', label: 'Fat', cls: 'text-[var(--macro-fat-text)]' },
+  { key: 'fiber', label: 'Fib', cls: 'text-[var(--macro-fiber-text)]' },
 ] as const;
 
 function NutritionSummaryPill({ basisLabel, nutrients }: { basisLabel: string; nutrients: MacroNutrients }) {
@@ -33,14 +39,14 @@ function NutritionSummaryPill({ basisLabel, nutrients }: { basisLabel: string; n
     <div className="bg-surface-sub rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-2 min-w-0">
       <div className="min-w-0">
         <span className="text-[11px] text-muted-foreground font-medium tabular-nums">Per {basisLabel}</span>
-        <div className="text-base font-bold text-[var(--macro-calories)] tabular-nums truncate">
-          {nutrients.calories} kcal
+        <div className="text-base font-bold text-[var(--macro-calories-text)] tabular-nums truncate">
+          {Math.round(nutrients.calories)} kcal
         </div>
       </div>
       <div className="flex gap-2.5 sm:gap-3 text-xs tabular-nums shrink-0">
         {MACRO_COLUMNS.map((m) => (
           <div key={m.key} className="text-right">
-            <span className={`${m.cls} font-semibold`}>{nutrients[m.key] ?? 0}g</span>
+            <span className={`${m.cls} font-semibold`}>{round1(nutrients[m.key] ?? 0)}g</span>
             <span className="block text-[10px] text-muted-foreground">{m.label}</span>
           </div>
         ))}
@@ -75,10 +81,8 @@ export default function RecipesPage() {
 
   const recipes = useLiveQuery(() => db.customRecipes.toArray(), []);
   const customFoods = useLiveQuery(async () => {
-    const all = await db.foodsCache.toArray();
-    return all
-      .filter((f) => f.source === 'custom_food' || f.source === 'custom_barcode')
-      .sort((a, b) => (b.updatedAt ?? 0) - (a.updatedAt ?? 0));
+    const custom = await db.foodsCache.where('source').anyOf(CUSTOM_FOOD_SOURCES).toArray();
+    return custom.sort((a, b) => (b.updatedAt ?? 0) - (a.updatedAt ?? 0));
   }, []);
   const pinnedFoods = useLiveQuery(() => db.pinnedFoods.toArray(), []);
   const pinnedIdSet = useMemo(() => new Set((pinnedFoods ?? []).map((p) => p.id)), [pinnedFoods]);
@@ -138,7 +142,7 @@ export default function RecipesPage() {
       triggerHaptic(12);
       showUndoToast({
         message: `Removed recipe "${recipe.name}"`,
-        onUndo: async () => { await db.customRecipes.put(snapshot); },
+        onUndo: async () => { await db.customRecipes.put(markRestored(snapshot)); },
       });
     } catch (err) {
       console.error('Failed to delete custom recipe:', err);
@@ -186,7 +190,7 @@ export default function RecipesPage() {
       triggerHaptic(12);
       showUndoToast({
         message: `Removed "${food.name}"`,
-        onUndo: async () => { await db.foodsCache.put(snapshot); },
+        onUndo: async () => { await db.foodsCache.put(markRestored(snapshot)); },
       });
     } catch (err) {
       console.error('Failed to delete custom food:', err);
@@ -368,7 +372,7 @@ export default function RecipesPage() {
                       </div>
                       <div className="flex items-center gap-2 shrink-0">
                         {feedback && (
-                          <span className="animate-check-pop text-[11px] text-[var(--macro-carbs)] flex items-center gap-1 font-semibold">
+                          <span className="animate-check-pop text-[11px] text-[var(--macro-carbs-text)] flex items-center gap-1 font-semibold">
                             <Check className="w-3.5 h-3.5" aria-hidden="true" />
                             {feedback}
                           </span>
@@ -486,7 +490,7 @@ export default function RecipesPage() {
 
                   <div className="flex items-center justify-end pt-2 border-t border-border/60 gap-2">
                     {feedback && (
-                      <span className="animate-check-pop text-[11px] text-[var(--macro-carbs)] flex items-center gap-1 font-semibold">
+                      <span className="animate-check-pop text-[11px] text-[var(--macro-carbs-text)] flex items-center gap-1 font-semibold">
                         <Check className="w-3.5 h-3.5" aria-hidden="true" />
                         {feedback}
                       </span>
@@ -528,33 +532,41 @@ export default function RecipesPage() {
           </div>
         )}
 
-        <RecipeBuilderModal
-          isOpen={isRecipeModalOpen || hasSeedIngredients}
-          onClose={() => {
-            setIsRecipeModalOpen(false);
-            setEditingRecipe(null);
-            if (hasSeedIngredients) setRecipeSeedIngredients(null);
-          }}
-          initialRecipe={hasSeedIngredients ? null : editingRecipe}
-          initialIngredients={recipeSeedIngredients}
-        />
+        {(isRecipeModalOpen || hasSeedIngredients) && (
+          <RecipeBuilderModal
+            isOpen
+            onClose={() => {
+              setIsRecipeModalOpen(false);
+              setEditingRecipe(null);
+              if (hasSeedIngredients) {
+                setRecipeSeedIngredients(null);
+              }
+            }}
+            initialRecipe={hasSeedIngredients ? null : editingRecipe}
+            initialIngredients={recipeSeedIngredients}
+          />
+        )}
 
-        <RecipePortionPickerModal
-          recipe={portionPickerRecipe}
-          date={activeDate}
-          onClose={() => setPortionPickerRecipe(null)}
-          onLogged={() => { if (portionPickerRecipe) markFeedback(portionPickerRecipe.id, 'Logged!'); }}
-        />
+        {portionPickerRecipe && (
+          <RecipePortionPickerModal
+            recipe={portionPickerRecipe}
+            date={activeDate}
+            onClose={() => setPortionPickerRecipe(null)}
+            onLogged={() => markFeedback(portionPickerRecipe.id, 'Logged!')}
+          />
+        )}
 
-        <CustomFoodModal
-          open={isCustomFoodModalOpen}
-          initialFood={editingCustomFood}
-          date={activeDate}
-          onClose={() => {
-            setIsCustomFoodModalOpen(false);
-            setEditingCustomFood(null);
-          }}
-        />
+        {isCustomFoodModalOpen && (
+          <CustomFoodModal
+            open
+            initialFood={editingCustomFood}
+            date={activeDate}
+            onClose={() => {
+              setIsCustomFoodModalOpen(false);
+              setEditingCustomFood(null);
+            }}
+          />
+        )}
       </PageStagger>
     </AppShell>
   );

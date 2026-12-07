@@ -131,8 +131,9 @@ async function handlePost(request: Request) {
   }
 
   const rawDate = body.date;
+  const hasExplicitDate = rawDate !== undefined && rawDate !== null && String(rawDate).trim() !== '';
   let targetDate: string;
-  if (rawDate !== undefined && rawDate !== null && String(rawDate).trim() !== '') {
+  if (hasExplicitDate) {
     const dateStr = typeof rawDate === 'string' ? rawDate.trim() : '';
     if (!isValidIsoDate(dateStr)) {
       return NextResponse.json(
@@ -162,6 +163,9 @@ async function handlePost(request: Request) {
       );
     }
     recordedAt = parsedRecordedAt.toISOString();
+    if (!hasExplicitDate) {
+      targetDate = getTodayDateInTimezone(effectiveTimeZone, parsedRecordedAt) ?? targetDate;
+    }
   } else {
     recordedAt =
       targetDate === todayInTz

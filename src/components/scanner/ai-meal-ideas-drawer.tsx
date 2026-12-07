@@ -5,15 +5,15 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { Sparkles, X, Loader2, Clock, AlertTriangle, ArrowRight, UtensilsCrossed } from 'lucide-react';
 import { db, generateId } from '@/lib/db/opencalory-db';
 import { useLoggerStore, formatHumanDate, type AiDraftItem } from '@/stores/logger-store';
-import { DEFAULT_RDA_MICROS, resolveGoalsForDate } from '@/lib/nutrition/goals';
+import { DEFAULT_GOALS, resolveGoalsForDate } from '@/lib/nutrition/goals';
 import { aggregateDailySummary } from '@/lib/nutrition/daily-summary';
 import { resolveNewMealSlot } from '@/lib/nutrition/meal-category';
 import { scaleNutrition } from '@/lib/nutrition/scaling';
+import { round1 } from '@/lib/nutrition/rounding';
 import { SyncUnlockCard } from '@/components/auth/sync-unlock-modal';
 import { triggerHaptic } from '@/lib/motion';
 import { consumeProgressStream, formatProgressPhaseLabel, type AiProgressPhase } from '@/lib/ai/meal-scan-progress';
 import type { AiMealIdea } from '@/lib/ai/schemas';
-import type { UserGoals } from '@/types/nutrition';
 
 const PREFERENCE_SUGGESTION_CHIPS = [
   'High protein, 10 min prep, use eggs and rice',
@@ -22,23 +22,11 @@ const PREFERENCE_SUGGESTION_CHIPS = [
   'High volume & fiber, low fat',
 ] as const;
 
-const FALLBACK_GOALS: UserGoals = {
-  id: 'active',
-  dailyCalories: 2000,
-  proteinG: 150,
-  carbsG: 200,
-  fatG: 65,
-  fiberG: 30,
-  micronutrientTargets: { ...DEFAULT_RDA_MICROS },
-  mealSlots: [],
-  updatedAt: 0,
-};
-
 const IDEA_MACRO_COLS = [
-  { key: 'protein', label: 'P', cls: 'text-[var(--macro-protein)]' },
-  { key: 'carbs', label: 'C', cls: 'text-[var(--macro-carbs)]' },
-  { key: 'fat', label: 'F', cls: 'text-[var(--macro-fat)]' },
-  { key: 'fiber', label: 'Fib', cls: 'text-[var(--macro-fiber)]' },
+  { key: 'protein', label: 'P', cls: 'text-[var(--macro-protein-text)]' },
+  { key: 'carbs', label: 'C', cls: 'text-[var(--macro-carbs-text)]' },
+  { key: 'fat', label: 'F', cls: 'text-[var(--macro-fat-text)]' },
+  { key: 'fiber', label: 'Fib', cls: 'text-[var(--macro-fiber-text)]' },
 ] as const;
 
 export interface AiMealIdeasDrawerProps {
@@ -59,10 +47,10 @@ function computeIdeaTotals(idea: AiMealIdea) {
   }
   return {
     calories: Math.round(calories),
-    protein: Math.round(protein * 10) / 10,
-    carbs: Math.round(carbs * 10) / 10,
-    fat: Math.round(fat * 10) / 10,
-    fiber: Math.round(fiber * 10) / 10,
+    protein: round1(protein),
+    carbs: round1(carbs),
+    fat: round1(fat),
+    fiber: round1(fiber),
   };
 }
 
@@ -82,7 +70,7 @@ export function AiMealIdeasDrawer({ open, date, onClose }: AiMealIdeasDrawerProp
   const logs = useLiveQuery(() => db.foodLogs.where('date').equals(effectiveDate).toArray(), [effectiveDate]);
   const userGoals = useLiveQuery(() => db.userGoals.get('active'), []);
 
-  const resolvedGoals = useMemo(() => resolveGoalsForDate(userGoals ?? FALLBACK_GOALS, effectiveDate), [userGoals, effectiveDate]);
+  const resolvedGoals = useMemo(() => resolveGoalsForDate(userGoals ?? DEFAULT_GOALS, effectiveDate), [userGoals, effectiveDate]);
   const dailySummary = useMemo(() => aggregateDailySummary(logs ?? [], resolvedGoals), [logs, resolvedGoals]);
 
   useEffect(() => {
@@ -136,7 +124,7 @@ export function AiMealIdeasDrawer({ open, date, onClose }: AiMealIdeasDrawerProp
           db.userGoals.get('active'),
         ]);
         activeGoals = freshGoals;
-        summaryToUse = aggregateDailySummary(freshLogs, resolveGoalsForDate(freshGoals ?? FALLBACK_GOALS, effectiveDate));
+        summaryToUse = aggregateDailySummary(freshLogs, resolveGoalsForDate(freshGoals ?? DEFAULT_GOALS, effectiveDate));
       }
 
       const profile = activeGoals?.profile;
@@ -229,11 +217,11 @@ export function AiMealIdeasDrawer({ open, date, onClose }: AiMealIdeasDrawerProp
 
   const { calories, protein, carbs, fat, fiber } = dailySummary;
   const remainingTiles = [
-    { testId: 'meal-ideas-remaining-calories', val: String(calories.remaining), label: 'kcal', cls: 'text-[var(--macro-calories)]' },
-    { testId: 'meal-ideas-remaining-protein', val: `${protein.remaining}g`, label: 'Prot', cls: 'text-[var(--macro-protein)]' },
-    { testId: 'meal-ideas-remaining-carbs', val: `${carbs.remaining}g`, label: 'Carb', cls: 'text-[var(--macro-carbs)]' },
-    { testId: 'meal-ideas-remaining-fat', val: `${fat.remaining}g`, label: 'Fat', cls: 'text-[var(--macro-fat)]' },
-    { testId: 'meal-ideas-remaining-fiber', val: `${fiber.remaining}g`, label: 'Fib', cls: 'text-[var(--macro-fiber)]' },
+    { testId: 'meal-ideas-remaining-calories', val: String(calories.remaining), label: 'kcal', cls: 'text-[var(--macro-calories-text)]' },
+    { testId: 'meal-ideas-remaining-protein', val: `${protein.remaining}g`, label: 'Prot', cls: 'text-[var(--macro-protein-text)]' },
+    { testId: 'meal-ideas-remaining-carbs', val: `${carbs.remaining}g`, label: 'Carb', cls: 'text-[var(--macro-carbs-text)]' },
+    { testId: 'meal-ideas-remaining-fat', val: `${fat.remaining}g`, label: 'Fat', cls: 'text-[var(--macro-fat-text)]' },
+    { testId: 'meal-ideas-remaining-fiber', val: `${fiber.remaining}g`, label: 'Fib', cls: 'text-[var(--macro-fiber-text)]' },
   ];
 
   return (
@@ -252,7 +240,7 @@ export function AiMealIdeasDrawer({ open, date, onClose }: AiMealIdeasDrawerProp
         <div className="w-9 h-1 rounded-full bg-border mx-auto mb-3 shrink-0 sm:hidden" aria-hidden="true" />
         <div className="flex items-center justify-between pb-3 border-b border-border shrink-0">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-[var(--macro-calories)]/15 flex items-center justify-center text-[var(--macro-calories)]">
+            <div className="w-8 h-8 rounded-xl bg-[var(--macro-calories)]/15 flex items-center justify-center text-[var(--macro-calories-text)]">
               <Sparkles className="w-4 h-4" aria-hidden="true" />
             </div>
             <div>
@@ -391,7 +379,7 @@ export function AiMealIdeasDrawer({ open, date, onClose }: AiMealIdeasDrawerProp
                         {idea.summary && <p className="text-[11px] text-muted-foreground mt-1">{idea.summary}</p>}
                       </div>
                       <div className="text-right shrink-0 tabular-nums">
-                        <span className="text-base font-bold text-[var(--macro-calories)]">{totals.calories}</span>
+                        <span className="text-base font-bold text-[var(--macro-calories-text)]">{totals.calories}</span>
                         <span className="text-[10px] font-semibold text-muted-foreground ml-0.5">kcal</span>
                       </div>
                     </div>

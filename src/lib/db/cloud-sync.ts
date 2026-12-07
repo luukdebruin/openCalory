@@ -23,9 +23,12 @@ const ALL_DEXIE_TABLES = ['foodLogs', 'foodsCache', 'customRecipes', 'userGoals'
 const MIGRATED_KEY = 'opencalory_central_migrated_v1';
 const DIRTY_SYNC_KEY = 'opencalory_dirty_sync';
 export const PENDING_REPLACE_SYNC_KEY = 'opencalory_pending_replace_sync';
+const MIN_SYNC_INTERVAL_MS = 60_000;
 
 let forceEnableInTests = false;
 let isHydratingFromServer = false;
+let localWriteSeq = 0;
+let lastSyncAt = 0;
 let tombstoneQueue: Promise<void> = Promise.resolve();
 let mutationQueue: Promise<void> = Promise.resolve();
 let inFlightSync: Promise<CentralSyncResult> | null = null;
@@ -58,6 +61,19 @@ export const setCloudSyncEnabledForTests = (enabled: boolean) => { forceEnableIn
 export const isCloudSyncEnabled = (): boolean =>
   !isLocalOnlyMode() && (forceEnableInTests || (typeof window !== 'undefined' && process.env.NODE_ENV !== 'test'));
 export const isHydratingCentralDb = (): boolean => isHydratingFromServer;
+
+export function isSyncFresh(): boolean {
+  if (lsGet(DIRTY_SYNC_KEY) === '1' || lsGet(PENDING_REPLACE_SYNC_KEY) === '1') {
+    return false;
+  }
+
+  return Date.now() - lastSyncAt < MIN_SYNC_INTERVAL_MS;
+}
+
+// A restored record must be newer than its delete tombstone, or the next merge sync deletes it again.
+export function markRestored<T extends object>(record: T): T & { updatedAt: number } {
+  return { ...record, updatedAt: Date.now() };
+}
 
 export function pushMutationToCentralDb(payload: {
   table: CentralTableName; op: 'put' | 'delete' | 'clear';
@@ -98,7 +114,19 @@ export function createCentralSyncMiddleware(getDb: () => OpenCaloryDB): Middlewa
             ...downlevelTable,
             async mutate(req: DBCoreMutateRequest): Promise<DBCoreMutateResponse> {
               const res = await downlevelTable.mutate(req);
-              if (!isCloudSyncEnabled() || isHydratingFromServer) return res;
+              if (isHydratingFromServer) {
+                return res;
+              }
+
+              localWriteSeq += 1;
+              const isLocalOnly = isLocalOnlyMode();
+              if (isLocalOnly) {
+                lsSet(DIRTY_SYNC_KEY, '1');
+              }
+
+              if (!isLocalOnly && !isCloudSyncEnabled()) {
+                return res;
+              }
 
               if (req.type === 'add' || req.type === 'put') {
                 const values = Array.isArray(req.values) ? req.values.filter((_, idx) => !res.failures?.[idx]) : [];
@@ -153,6 +181,7 @@ async function runSyncWithCentralDb(dbInstance: OpenCaloryDB, options?: { forceP
   if (options?.forcePushMode === 'replace') lsSet(PENDING_REPLACE_SYNC_KEY, '1');
   await tombstoneQueue;
   await mutationQueue;
+  const writeSeqAtStart = localWriteSeq;
 
   const hasPendingReplace = lsGet(PENDING_REPLACE_SYNC_KEY) === '1';
   const effectivePushMode: 'merge' | 'replace' = options?.forcePushMode === 'replace' || hasPendingReplace ? 'replace' : 'merge';
@@ -197,17 +226,30 @@ async function runSyncWithCentralDb(dbInstance: OpenCaloryDB, options?: { forceP
 
   const incoming = data.tables ?? {};
   const dexieTables = ALL_DEXIE_TABLES.map((t) => dbInstance[t]);
-  isHydratingFromServer = true;
+  let isApplied = false;
   try {
     await dbInstance.transaction('rw', dexieTables, async () => {
+      // Local writes landed after this sync read its snapshot; replacing would erase them
+      if (localWriteSeq !== writeSeqAtStart) {
+        return;
+      }
+
+      isHydratingFromServer = true;
       await Promise.all(dexieTables.map((t) => t.clear()));
       for (const t of ALL_DEXIE_TABLES) {
         const rows = incoming[t];
         if (rows && rows.length > 0) await (dbInstance[t] as unknown as { bulkPut(r: unknown[]): Promise<unknown> }).bulkPut(rows);
       }
+      isApplied = true;
     });
   } finally {
     isHydratingFromServer = false;
+  }
+
+  if (isApplied) {
+    lastSyncAt = Date.now();
+  } else {
+    lsSet(DIRTY_SYNC_KEY, '1');
   }
 
   return {

@@ -1,9 +1,23 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { normalizeBarcode } from '@/lib/foods/dedup';
-import { lookupBarcodeLiveProviders } from '@/lib/foods/live-providers';
+import { BarcodeProvidersDownError, lookupBarcodeLiveProviders } from '@/lib/foods/live-providers';
 import { lookupServerCatalogBarcode } from '@/lib/foods/server-catalog';
 
 export const runtime = 'nodejs';
+
+const UPSTREAM_DOWN = 'upstream-down' as const;
+const RETRY_AFTER_SECONDS = '30';
+
+async function lookupLive(code: string, signal: AbortSignal) {
+  try {
+    return await lookupBarcodeLiveProviders(code, { signal });
+  } catch (err) {
+    if (err instanceof BarcodeProvidersDownError) {
+      return UPSTREAM_DOWN;
+    }
+    throw err;
+  }
+}
 
 export async function GET(
   request: NextRequest,
@@ -48,9 +62,22 @@ export async function GET(
   const isOffline = offlineParam === '1' || offlineParam === 'true';
 
   if (!isOffline) {
-    const liveHit = await lookupBarcodeLiveProviders(rawCode, {
-      signal: request.signal,
-    });
+    const liveHit = await lookupLive(rawCode, request.signal);
+    if (liveHit === UPSTREAM_DOWN) {
+      return NextResponse.json(
+        {
+          status: 'unavailable',
+          barcode: normalized ?? rawDigits,
+        },
+        {
+          status: 503,
+          headers: {
+            'Cache-Control': 'no-store',
+            'Retry-After': RETRY_AFTER_SECONDS,
+          },
+        }
+      );
+    }
     if (liveHit) {
       return NextResponse.json(
         {

@@ -3,6 +3,7 @@
 import React, { useEffect, useMemo } from 'react';
 import { X } from 'lucide-react';
 import { computeNutrientContributors } from '@/lib/nutrition/analytics';
+import { round1 } from '@/lib/nutrition/rounding';
 import { MotionModalOverlay } from '@/components/motion/motion-primitives';
 import type { FoodLogEntry } from '@/types/nutrition';
 
@@ -18,7 +19,7 @@ export interface NutrientContributorsSheetProps {
 
 function formatContributorAmount(amount: number): string {
   if (!Number.isFinite(amount)) return '0';
-  const rounded = amount >= 100 ? Math.round(amount) : Math.round(amount * 10) / 10;
+  const rounded = amount >= 100 ? Math.round(amount) : round1(amount);
   return rounded.toLocaleString();
 }
 

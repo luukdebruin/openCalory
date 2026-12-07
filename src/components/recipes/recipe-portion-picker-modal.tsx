@@ -21,10 +21,10 @@ export interface RecipePortionPickerModalProps {
 const SERVING_PRESETS = [0.5, 1, 1.5, 2] as const;
 const GRAM_PRESETS = [50, 100, 150, 200] as const;
 const MACRO_READOUT = [
-  { key: 'protein', label: 'Pro', cls: 'text-[var(--macro-protein)]' },
-  { key: 'carbs', label: 'Carb', cls: 'text-[var(--macro-carbs)]' },
-  { key: 'fat', label: 'Fat', cls: 'text-[var(--macro-fat)]' },
-  { key: 'fiber', label: 'Fib', cls: 'text-[var(--macro-fiber)]' },
+  { key: 'protein', label: 'Pro', cls: 'text-[var(--macro-protein-text)]' },
+  { key: 'carbs', label: 'Carb', cls: 'text-[var(--macro-carbs-text)]' },
+  { key: 'fat', label: 'Fat', cls: 'text-[var(--macro-fat-text)]' },
+  { key: 'fiber', label: 'Fib', cls: 'text-[var(--macro-fiber-text)]' },
 ] as const;
 const round2 = (n: number): number => Math.round((n + Number.EPSILON) * 100) / 100;
 
@@ -138,7 +138,7 @@ export function RecipePortionPickerModal({ recipe, date, onClose, onLogged }: Re
       onClick={onClose}
     >
       <div
-        className="w-full max-w-md surface-elevated-sheet rounded-t-3xl sm:rounded-3xl flex flex-col overflow-hidden animate-sheet-in sm:animate-modal-in"
+        className="w-full max-w-md surface-elevated-sheet rounded-t-3xl sm:rounded-3xl flex flex-col overflow-hidden pb-[env(safe-area-inset-bottom)] sm:pb-0 animate-sheet-in sm:animate-modal-in"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="w-9 h-1 rounded-full bg-border mx-auto mt-3 mb-1 shrink-0 sm:hidden" aria-hidden="true" />
@@ -251,7 +251,7 @@ export function RecipePortionPickerModal({ recipe, date, onClose, onLogged }: Re
               <span className="text-[11px] text-muted-foreground font-medium tabular-nums">
                 Scaled Portion ({mode === 'servings' ? `${safeAmount} ${safeAmount === 1 ? 'serving' : 'servings'}` : `${safeAmount}g`})
               </span>
-              <div className="text-base font-bold text-[var(--macro-calories)] tabular-nums mt-0.5">
+              <div className="text-base font-bold text-[var(--macro-calories-text)] tabular-nums mt-0.5">
                 {Math.round(liveScaled.calories)} <span className="text-xs font-normal text-muted-foreground">kcal</span>
               </div>
             </div>

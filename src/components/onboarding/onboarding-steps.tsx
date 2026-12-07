@@ -33,14 +33,14 @@ const CONNECT_MODES = [
     title: 'Standard Mode',
     desc: 'Cloud sync & optional AI meal tools when configured on your server.',
     Icon: Sparkles,
-    iconCls: 'text-[var(--macro-calories)]',
+    iconCls: 'text-[var(--macro-calories-text)]',
   },
   {
     localOnly: true,
     title: 'Local-Only Mode',
     desc: 'Everything stays on this device. Hides cloud sync and AI features.',
     Icon: ShieldCheck,
-    iconCls: 'text-[var(--macro-carbs)]',
+    iconCls: 'text-[var(--macro-carbs-text)]',
   },
 ] as const;
 
@@ -111,7 +111,7 @@ export function OnboardingStepWelcome({
                   <span className="text-sm font-bold text-foreground">{unit.title}</span>
                   <CheckBadge selected={selected} />
                 </div>
-                <div className="text-xs font-semibold text-[var(--macro-calories)] mt-1 tabular-nums">{unit.detail}</div>
+                <div className="text-xs font-semibold text-[var(--macro-calories-text)] mt-1 tabular-nums">{unit.detail}</div>
                 <div className="text-[11px] text-muted-foreground mt-0.5">{unit.note}</div>
               </motion.button>
             );
@@ -121,7 +121,7 @@ export function OnboardingStepWelcome({
 
       {isLockedByServer ? (
         <div className="rounded-2xl bg-surface-sub/60 border border-border/60 p-3.5 flex items-start gap-2.5">
-          <ShieldCheck className="w-4 h-4 text-[var(--macro-carbs)] shrink-0 mt-0.5" aria-hidden="true" />
+          <ShieldCheck className="w-4 h-4 text-[var(--macro-carbs-text)] shrink-0 mt-0.5" aria-hidden="true" />
           <div className="text-xs text-muted-foreground leading-relaxed">
             <span className="font-semibold text-foreground">Local-Only Mode is active</span> on this server — your nutrition data stays privately on this device.
           </div>
@@ -267,7 +267,7 @@ export function OnboardingStepGoal({
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-bold text-foreground">{pace.label}</span>
-                  <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-surface-sub text-[var(--macro-calories)] tabular-nums">
+                  <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-surface-sub text-[var(--macro-calories-text)] tabular-nums">
                     {pace.badge}
                   </span>
                 </div>
@@ -520,7 +520,7 @@ export function OnboardingStepPlanReveal({
           initial={noMotion ? false : { scale: 0.72, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
           transition={noMotion ? { duration: 0.14 } : SPRING_EXPRESSIVE}
-          className="w-12 h-12 rounded-full liquid-pill-glass mx-auto flex items-center justify-center text-[var(--macro-carbs)]"
+          className="w-12 h-12 rounded-full liquid-pill-glass mx-auto flex items-center justify-center text-[var(--macro-carbs-text)]"
         >
           <CheckCircle2 className="w-6 h-6" aria-hidden="true" />
         </motion.div>
@@ -535,7 +535,7 @@ export function OnboardingStepPlanReveal({
         data-testid="onboarding-calories-reveal"
         className="rounded-3xl surface-glass-card p-5 text-center space-y-1"
       >
-        <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--macro-calories)]">
+        <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--macro-calories-text)]">
           <Flame className="w-3.5 h-3.5" aria-hidden="true" />
           <span>Daily Energy Target</span>
         </div>
@@ -577,7 +577,7 @@ export function OnboardingStepPlanReveal({
             <span>Quick tweak</span>
           </button>
           {previewTargets.isCustomTweaked ? (
-            <button type="button" onClick={onResetQuickTweak} className="text-[11px] font-semibold text-[var(--macro-calories)] hover:underline">
+            <button type="button" onClick={onResetQuickTweak} className="text-[11px] font-semibold text-[var(--macro-calories-text)] hover:underline">
               Reset to calculated
             </button>
           ) : (

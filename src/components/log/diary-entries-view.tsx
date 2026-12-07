@@ -11,6 +11,7 @@ import {
 } from '@/lib/nutrition/meal-category';
 import { SegmentedControl, type SegmentedOption } from '@/components/ui/segmented-control';
 import { SPRING_EXPRESSIVE, isTestEnvironment, triggerHaptic } from '@/lib/motion';
+import { round1 } from '@/lib/nutrition/rounding';
 import type { FoodLogEntry } from '@/types/nutrition';
 
 export type DiaryViewMode = 'timeline' | 'meals';
@@ -172,9 +173,9 @@ export function DiaryLogEntryRow({
               {fmt(entry.nutritionSnapshot?.calories ?? 0)} kcal
             </div>
             <div className="text-[11px] text-muted-foreground">
-              <span className="text-[var(--macro-protein)]">{fmt(entry.nutritionSnapshot?.protein ?? 0)}P</span> ·{' '}
-              <span className="text-[var(--macro-carbs)]">{fmt(entry.nutritionSnapshot?.carbs ?? 0)}C</span> ·{' '}
-              <span className="text-[var(--macro-fat)]">{fmt(entry.nutritionSnapshot?.fat ?? 0)}F</span>
+              <span className="text-[var(--macro-protein-text)]">{fmt(entry.nutritionSnapshot?.protein ?? 0)}P</span> ·{' '}
+              <span className="text-[var(--macro-carbs-text)]">{fmt(entry.nutritionSnapshot?.carbs ?? 0)}C</span> ·{' '}
+              <span className="text-[var(--macro-fat-text)]">{fmt(entry.nutritionSnapshot?.fat ?? 0)}F</span>
             </div>
           </div>
 
@@ -201,7 +202,7 @@ export function DiaryLogEntryRow({
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1 tabular-nums">
                 <span>
-                  Fiber: <strong className="text-foreground">{Math.round((entry.nutritionSnapshot?.fiber ?? 0) * 10) / 10}g</strong>
+                  Fiber: <strong className="text-foreground">{round1(entry.nutritionSnapshot?.fiber ?? 0)}g</strong>
                 </span>
                 {micros?.sodiumMg !== undefined && (
                   <span>Sodium: <strong className="text-foreground">{Math.round(micros.sodiumMg)}mg</strong></span>
@@ -416,7 +417,7 @@ export function DiaryEntriesView({
                 )}
               </div>
               <div className="flex items-center gap-2 shrink-0">
-                <span data-testid={`meal-group-calories-${category.id}`} className={`text-xs font-semibold tabular-nums ${roundedKcal > 0 ? 'text-[var(--macro-calories)]' : 'text-muted-foreground'}`}>
+                <span data-testid={`meal-group-calories-${category.id}`} className={`text-xs font-semibold tabular-nums ${roundedKcal > 0 ? 'text-[var(--macro-calories-text)]' : 'text-muted-foreground'}`}>
                   {roundedKcal.toLocaleString('en-US')} kcal
                 </span>
                 {onAddForMeal && !isSelectMode && (
@@ -457,7 +458,7 @@ export function DiaryEntriesView({
               <h3 id={`meal-group-heading-${instanceId}-unassigned`} className="text-xs font-bold tracking-tight text-muted-foreground">Unassigned</h3>
               <span className="text-[11px] font-medium text-muted-foreground tabular-nums">{grouped.unassigned.entries.length}</span>
             </div>
-            <span data-testid="meal-group-calories-unassigned" className="text-xs font-semibold tabular-nums text-[var(--macro-calories)] shrink-0">
+            <span data-testid="meal-group-calories-unassigned" className="text-xs font-semibold tabular-nums text-[var(--macro-calories-text)] shrink-0">
               {Math.round(grouped.unassigned.calories).toLocaleString('en-US')} kcal
             </span>
           </div>

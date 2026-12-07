@@ -85,10 +85,10 @@ const SUMMARY_MACRO_CARDS: Array<{
   colorCls: string;
   Icon: React.ComponentType<{ className?: string; 'aria-hidden'?: boolean }>;
 }> = [
-  { key: 'proteinG', label: 'Protein', colorCls: 'text-[var(--macro-protein)]', Icon: Dumbbell },
-  { key: 'fatG', label: 'Fat', colorCls: 'text-[var(--macro-fat)]', Icon: Droplets },
-  { key: 'carbsG', label: 'Carbs', colorCls: 'text-[var(--macro-carbs)]', Icon: Wheat },
-  { key: 'fiberG', label: 'Fiber', colorCls: 'text-[var(--macro-fiber)]', Icon: Leaf },
+  { key: 'proteinG', label: 'Protein', colorCls: 'text-[var(--macro-protein-text)]', Icon: Dumbbell },
+  { key: 'fatG', label: 'Fat', colorCls: 'text-[var(--macro-fat-text)]', Icon: Droplets },
+  { key: 'carbsG', label: 'Carbs', colorCls: 'text-[var(--macro-carbs-text)]', Icon: Wheat },
+  { key: 'fiberG', label: 'Fiber', colorCls: 'text-[var(--macro-fiber-text)]', Icon: Leaf },
 ];
 
 const CUSTOM_TARGET_FIELDS: Array<{
@@ -101,10 +101,10 @@ const CUSTOM_TARGET_FIELDS: Array<{
   wrapCls?: string;
 }> = [
   { field: 'calories', id: 'custom-calories', label: 'Daily Calories (kcal)', min: 500, max: 10000, labelCls: 'text-muted-foreground', wrapCls: 'col-span-2 sm:col-span-1' },
-  { field: 'proteinG', id: 'custom-protein', label: 'Protein (g)', min: 0, max: 600, labelCls: 'text-[var(--macro-protein)]' },
-  { field: 'carbsG', id: 'custom-carbs', label: 'Carbs (g)', min: 0, max: 1200, labelCls: 'text-[var(--macro-carbs)]' },
-  { field: 'fatG', id: 'custom-fat', label: 'Fat (g)', min: 0, max: 400, labelCls: 'text-[var(--macro-fat)]' },
-  { field: 'fiberG', id: 'custom-fiber', label: 'Fiber (g)', min: 0, max: 150, labelCls: 'text-[var(--macro-fiber)]' },
+  { field: 'proteinG', id: 'custom-protein', label: 'Protein (g)', min: 0, max: 600, labelCls: 'text-[var(--macro-protein-text)]' },
+  { field: 'carbsG', id: 'custom-carbs', label: 'Carbs (g)', min: 0, max: 1200, labelCls: 'text-[var(--macro-carbs-text)]' },
+  { field: 'fatG', id: 'custom-fat', label: 'Fat (g)', min: 0, max: 400, labelCls: 'text-[var(--macro-fat-text)]' },
+  { field: 'fiberG', id: 'custom-fiber', label: 'Fiber (g)', min: 0, max: 150, labelCls: 'text-[var(--macro-fiber-text)]' },
 ];
 
 const CYCLING_PRESETS = [
@@ -129,6 +129,16 @@ const MICRO_INPUT_CLS =
   'w-full h-9 px-2.5 text-xs tabular-nums rounded-xl bg-card border border-border/50 focus:outline-none focus:ring-1 focus:ring-ring text-foreground';
 const DAY_INPUT_CLS =
   'w-full h-8 px-2 text-xs tabular-nums rounded-lg bg-card border border-border/50 text-foreground focus:outline-none focus:ring-1 focus:ring-ring';
+
+type NumRange = { min: number; max: number };
+
+const AGE_RANGE: NumRange = { min: 12, max: 120 };
+const WEIGHT_KG_RANGE: NumRange = { min: 30, max: 300 };
+const HEIGHT_CM_RANGE: NumRange = { min: 100, max: 250 };
+const PROTEIN_PER_KG_RANGE: NumRange = { min: 1.0, max: 3.5 };
+
+const inRange = (value: number, range: NumRange): boolean =>
+  Number.isFinite(value) && value >= range.min && value <= range.max;
 
 const formatWeightInput = (weightKg: number, unitSystem: UnitSystem): string =>
   Number.isFinite(weightKg) && weightKg > 0
@@ -332,10 +342,17 @@ export function GoalsCalculatorForm() {
     }
   };
 
-  const ageOutOfRange = Boolean(touched.age && (age < 12 || age > 120));
-  const weightOutOfRange = Boolean(touched.weightKg && (weightKg < 30 || weightKg > 300));
-  const heightOutOfRange = Boolean(touched.heightCm && (heightCm < 100 || heightCm > 250));
-  const proteinOutOfRange = Boolean(touched.proteinPerKg && (proteinPerKg < 1.0 || proteinPerKg > 3.5));
+  const ageInvalid = !inRange(age, AGE_RANGE);
+  const weightInvalid = !inRange(weightKg, WEIGHT_KG_RANGE);
+  const heightInvalid = !inRange(heightCm, HEIGHT_CM_RANGE);
+  const proteinInvalid = !inRange(proteinPerKg, PROTEIN_PER_KG_RANGE);
+  const profileInvalid =
+    targetMode === 'calculator' && (ageInvalid || weightInvalid || heightInvalid || proteinInvalid);
+
+  const ageOutOfRange = Boolean(touched.age && ageInvalid);
+  const weightOutOfRange = Boolean(touched.weightKg && weightInvalid);
+  const heightOutOfRange = Boolean(touched.heightCm && heightInvalid);
+  const proteinOutOfRange = Boolean(touched.proteinPerKg && proteinInvalid);
 
   const handleModeSwitch = (nextMode: 'calculator' | 'custom') => {
     if (nextMode === targetMode) return;
@@ -392,6 +409,12 @@ export function GoalsCalculatorForm() {
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (isSaving) return;
+
+    if (profileInvalid) {
+      setTouched({ age: true, weightKg: true, heightCm: true, proteinPerKg: true });
+      return;
+    }
+
     setIsSaving(true);
     setSavedSuccess(false);
     try {
@@ -455,7 +478,7 @@ export function GoalsCalculatorForm() {
     <section className="bg-card border border-border/50 rounded-2xl p-4 sm:p-5 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
-          <div className="w-9 h-9 rounded-2xl bg-[var(--macro-calories)]/15 flex items-center justify-center text-[var(--macro-calories)] shrink-0">
+          <div className="w-9 h-9 rounded-2xl bg-[var(--macro-calories)]/15 flex items-center justify-center text-[var(--macro-calories-text)] shrink-0">
             <Calculator className="w-4 h-4" aria-hidden="true" />
           </div>
           <div>
@@ -473,7 +496,7 @@ export function GoalsCalculatorForm() {
             }}
             className="touch-target tactile-press inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full liquid-pill-glass text-xs font-semibold text-foreground"
           >
-            <Sparkles className="w-3.5 h-3.5 text-[var(--macro-calories)]" aria-hidden="true" />
+            <Sparkles className="w-3.5 h-3.5 text-[var(--macro-calories-text)]" aria-hidden="true" />
             <span>Redo Guided Setup</span>
           </button>
 
@@ -514,7 +537,7 @@ export function GoalsCalculatorForm() {
               </span>
             )}
             {hasSavedGoals && lastCheckInAt && (
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[var(--macro-calories)]/15 text-[var(--macro-calories)]">
+              <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[var(--macro-calories)]/15 text-[var(--macro-calories-text)]">
                 Coached
               </span>
             )}
@@ -528,7 +551,7 @@ export function GoalsCalculatorForm() {
             data-testid="active-targets-calories"
             className="inline-flex items-center gap-1 text-sm font-bold text-foreground tabular-nums"
           >
-            <Flame className="w-3.5 h-3.5 text-[var(--macro-calories)]" aria-hidden="true" />
+            <Flame className="w-3.5 h-3.5 text-[var(--macro-calories-text)]" aria-hidden="true" />
             {effectiveTargets.calories.toLocaleString()} kcal
           </span>
         </div>
@@ -641,7 +664,7 @@ export function GoalsCalculatorForm() {
                   className={FIELD_INPUT_CLS}
                 />
                 {ageOutOfRange && (
-                  <p id="goals-age-error" className="text-[11px] text-[var(--neutral-over)] mt-1">
+                  <p id="goals-age-error" className="text-[11px] text-status-error mt-1">
                     Typical adult range: 12–120 years.
                   </p>
                 )}
@@ -666,7 +689,7 @@ export function GoalsCalculatorForm() {
                   className={FIELD_INPUT_CLS}
                 />
                 {weightOutOfRange && (
-                  <p id="goals-weight-error" className="text-[11px] text-[var(--neutral-over)] mt-1">
+                  <p id="goals-weight-error" className="text-[11px] text-status-error mt-1">
                     {unitSystem === 'imperial' ? 'Typical range: 66.2–661.3 lb.' : 'Typical range: 30–300 kg.'}
                   </p>
                 )}
@@ -692,7 +715,7 @@ export function GoalsCalculatorForm() {
                     className={FIELD_INPUT_CLS}
                   />
                   {heightOutOfRange && (
-                    <p id="goals-height-error" className="text-[11px] text-[var(--neutral-over)] mt-1">
+                    <p id="goals-height-error" className="text-[11px] text-status-error mt-1">
                       Typical range: 100–250 cm.
                     </p>
                   )}
@@ -728,7 +751,7 @@ export function GoalsCalculatorForm() {
                     ))}
                   </div>
                   {heightOutOfRange && (
-                    <p id="goals-height-error" className="text-[11px] text-[var(--neutral-over)] mt-1">
+                    <p id="goals-height-error" className="text-[11px] text-status-error mt-1">
                       Typical range: 3 ft 4 in–8 ft 2 in.
                     </p>
                   )}
@@ -779,7 +802,7 @@ export function GoalsCalculatorForm() {
                   className={FIELD_INPUT_CLS}
                 />
                 {proteinOutOfRange && (
-                  <p id="goals-protein-error" className="text-[11px] text-[var(--neutral-over)] mt-1">
+                  <p id="goals-protein-error" className="text-[11px] text-status-error mt-1">
                     Recommended protein calibration band: 1.0–3.5 g/kg.
                   </p>
                 )}
@@ -855,7 +878,7 @@ export function GoalsCalculatorForm() {
             className="w-full flex items-center justify-between gap-2 px-3.5 py-3 text-left hover:bg-surface-sub/70 transition-colors"
           >
             <div className="flex items-center gap-2 min-w-0">
-              <CalendarRange className="w-4 h-4 text-[var(--macro-calories)] shrink-0" aria-hidden="true" />
+              <CalendarRange className="w-4 h-4 text-[var(--macro-calories-text)] shrink-0" aria-hidden="true" />
               <div>
                 <span className="text-xs font-semibold text-foreground">Weekly Calorie Cycling</span>
                 <span className="block text-[11px] text-muted-foreground tabular-nums">
@@ -902,11 +925,11 @@ export function GoalsCalculatorForm() {
               <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-card border border-border/40 text-xs tabular-nums">
                 <span className="font-medium text-muted-foreground">Weekly Average</span>
                 <div className="flex flex-wrap items-center gap-2.5 font-semibold">
-                  <span className="text-[var(--macro-calories)]">{weeklyAverage.calories.toLocaleString()} kcal</span>
-                  <span className="text-[var(--macro-protein)]">{weeklyAverage.proteinG}P</span>
-                  <span className="text-[var(--macro-carbs)]">{weeklyAverage.carbsG}C</span>
-                  <span className="text-[var(--macro-fat)]">{weeklyAverage.fatG}F</span>
-                  <span className="text-[var(--macro-fiber)]">{weeklyAverage.fiberG}g fib</span>
+                  <span className="text-[var(--macro-calories-text)]">{weeklyAverage.calories.toLocaleString()} kcal</span>
+                  <span className="text-[var(--macro-protein-text)]">{weeklyAverage.proteinG}P</span>
+                  <span className="text-[var(--macro-carbs-text)]">{weeklyAverage.carbsG}C</span>
+                  <span className="text-[var(--macro-fat-text)]">{weeklyAverage.fatG}F</span>
+                  <span className="text-[var(--macro-fiber-text)]">{weeklyAverage.fiberG}g fib</span>
                 </div>
               </div>
 
@@ -950,7 +973,7 @@ export function GoalsCalculatorForm() {
             className="w-full flex items-center justify-between gap-2 px-3.5 py-3 text-left hover:bg-surface-sub/70 transition-colors"
           >
             <div className="flex items-center gap-2 min-w-0">
-              <SlidersHorizontal className="w-4 h-4 text-[var(--macro-fiber)] shrink-0" aria-hidden="true" />
+              <SlidersHorizontal className="w-4 h-4 text-[var(--macro-fiber-text)] shrink-0" aria-hidden="true" />
               <div>
                 <span className="text-xs font-semibold text-foreground">Custom Micronutrient Targets</span>
                 <span className="block text-[11px] text-muted-foreground">
@@ -1011,7 +1034,7 @@ export function GoalsCalculatorForm() {
         >
           {savedSuccess ? (
             <span className="animate-check-pop inline-flex items-center gap-1.5">
-              <Check className="w-3.5 h-3.5 text-[var(--macro-carbs)]" aria-hidden="true" />
+              <Check className="w-3.5 h-3.5 text-[var(--macro-carbs-text)]" aria-hidden="true" />
               <span>Goals &amp; Preferences Saved!</span>
             </span>
           ) : (

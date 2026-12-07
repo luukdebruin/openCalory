@@ -311,10 +311,6 @@ function scoreCandidatePrecomp(
   return score - Math.min(row.name.length, 90) * 0.08;
 }
 
-export function scoreCandidate(candidate: CandidateRow, queryTokens: string[], queryNorm: string, region?: string): number {
-  return scoreCandidatePrecomp(candidate, queryTokens, new Set(queryTokens), queryNorm, region ? region.trim().toUpperCase() : undefined);
-}
-
 export function rankCandidatesJs(
   candidates: Iterable<CandidateRow>,
   queryTokens: string[],

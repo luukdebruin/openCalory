@@ -1,4 +1,5 @@
 import { resolveGoalsForDate } from '@/lib/nutrition/goals';
+import { round1 } from '@/lib/nutrition/rounding';
 import type { FoodLogEntry, UserGoals } from '@/types/nutrition';
 
 export type RangeDays = 7 | 14 | 30 | 90;
@@ -56,10 +57,6 @@ export interface NutrientContributor {
 
 function isFiniteNum(v: unknown): v is number {
   return typeof v === 'number' && Number.isFinite(v);
-}
-
-function round1(v: number): number {
-  return Math.round(v * 10) / 10;
 }
 
 function safePos(v: unknown): number {

@@ -82,25 +82,6 @@ export function DesktopSidebar({
       className="hidden lg:flex lg:flex-col lg:w-[228px] lg:shrink-0 lg:sticky lg:top-3 lg:m-3 lg:h-[calc(100dvh-1.5rem)] rounded-3xl surface-floating-bar px-3.5 py-5 justify-between gap-5"
     >
       <div className="space-y-5">
-        {/* Brand */}
-        <Link
-          href="/"
-          onClick={() => triggerHaptic(6)}
-          className="group flex items-center gap-2.5 px-2 py-1.5 rounded-2xl hover:bg-surface-sub/60 transition-colors"
-        >
-          <span className="w-8 h-8 rounded-full liquid-pill-primary flex items-center justify-center text-xs font-bold tracking-tight shrink-0 transition-transform duration-300 group-hover:scale-105">
-            oC
-          </span>
-          <div className="min-w-0">
-            <div className="text-sm font-bold tracking-tight text-foreground leading-none">
-              openCalory
-            </div>
-            <div className="text-[11px] text-muted-foreground mt-0.5 truncate">
-              Calibration Cockpit
-            </div>
-          </div>
-        </Link>
-
         {/* Primary Log & Search Controls */}
         <div className="space-y-2.5">
           <motion.button
@@ -112,38 +93,40 @@ export function DesktopSidebar({
             whileHover={{ scale: 1.02, y: -1 }}
             whileTap={{ scale: 0.96 }}
             transition={SPRING_SNAPPY}
-            aria-label="Open quick actions"
+            aria-label="Log Food, open quick actions"
             className="group w-full h-10 px-4 rounded-full liquid-pill-primary text-xs font-semibold flex items-center justify-center gap-2"
           >
             <Plus className="w-4 h-4 stroke-[2.5] transition-transform duration-300 group-hover:rotate-90" aria-hidden="true" />
             <span>Log Food</span>
           </motion.button>
 
-          <motion.button
-            type="button"
-            onClick={() => {
-              triggerHaptic(8);
-              onDirectAction("search");
-            }}
-            whileHover={{ scale: 1.015 }}
-            whileTap={{ scale: 0.98 }}
-            transition={SPRING_SNAPPY}
-            aria-label="Search for a food"
-            className="w-full h-9 px-3 rounded-full liquid-input-well text-muted-foreground hover:text-foreground text-xs flex items-center gap-2 transition-colors"
-          >
-            <Search className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-            <span className="flex-1 text-left truncate font-medium">Search foods</span>
-            <kbd
-              onClick={(e) => {
-                e.stopPropagation();
+          <div className="relative">
+            <motion.button
+              type="button"
+              onClick={() => {
+                triggerHaptic(8);
+                onDirectAction("search");
+              }}
+              whileHover={{ scale: 1.015 }}
+              whileTap={{ scale: 0.98 }}
+              transition={SPRING_SNAPPY}
+              className="w-full h-9 pl-3 pr-12 rounded-full liquid-input-well text-muted-foreground hover:text-foreground text-xs flex items-center gap-2 transition-colors"
+            >
+              <Search className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              <span className="flex-1 text-left truncate font-medium">Search foods</span>
+            </motion.button>
+            <button
+              type="button"
+              onClick={() => {
                 triggerHaptic(6);
                 setCommandPaletteOpen(true);
               }}
-              className="px-1.5 py-0.5 rounded-full bg-surface-card border border-border text-[10px] font-mono text-muted-foreground"
+              aria-label="Command palette (⌘K)"
+              className="absolute right-1.5 top-1/2 -translate-y-1/2 px-1.5 py-0.5 rounded-full bg-surface-card border border-border text-[10px] font-mono text-muted-foreground hover:text-foreground"
             >
               ⌘K
-            </kbd>
-          </motion.button>
+            </button>
+          </div>
 
           <div className={`grid gap-1.5 ${isLocalOnly ? "grid-cols-1" : "grid-cols-2"}`}>
             <motion.button
@@ -155,7 +138,6 @@ export function DesktopSidebar({
               whileHover={{ scale: 1.02, y: -1 }}
               whileTap={{ scale: 0.96 }}
               transition={SPRING_SNAPPY}
-              aria-label="Open barcode camera"
               className="h-8 px-2.5 rounded-full liquid-pill-glass text-muted-foreground hover:text-foreground text-[11px] font-medium flex items-center justify-center gap-1.5"
             >
               <ScanBarcode className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
@@ -171,7 +153,6 @@ export function DesktopSidebar({
                 whileHover={{ scale: 1.02, y: -1 }}
                 whileTap={{ scale: 0.96 }}
                 transition={SPRING_SNAPPY}
-                aria-label="Open photo scanner"
                 className="h-8 px-2.5 rounded-full liquid-pill-glass text-foreground text-[11px] font-semibold flex items-center justify-center gap-1.5"
               >
                 <Sparkles className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />

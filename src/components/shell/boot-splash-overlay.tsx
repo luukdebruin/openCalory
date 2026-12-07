@@ -120,7 +120,7 @@ export function BootSplashOverlay({
             className="absolute inset-0 flex items-center justify-center pt-1.5 z-10"
           >
             {isConfirmed ? (
-              <span className="w-7 h-7 rounded-full bg-[var(--macro-carbs)]/18 border border-[var(--macro-carbs)]/35 flex items-center justify-center text-[var(--macro-carbs)] animate-check-pop">
+              <span className="w-7 h-7 rounded-full bg-[var(--macro-carbs)]/18 border border-[var(--macro-carbs)]/35 flex items-center justify-center text-[var(--macro-carbs-text)] animate-check-pop">
                 <Check className="w-4 h-4 stroke-[2.5]" />
               </span>
             ) : isLocked ? (
@@ -173,7 +173,7 @@ export function BootSplashOverlay({
             className="w-full surface-elevated-sheet rounded-3xl p-5 space-y-3.5 animate-modal-in"
           >
             <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-xl bg-[var(--macro-calories)]/15 border border-[var(--macro-calories)]/25 flex items-center justify-center text-[var(--macro-calories)] shrink-0">
+              <div className="w-8 h-8 rounded-xl bg-[var(--macro-calories)]/15 border border-[var(--macro-calories)]/25 flex items-center justify-center text-[var(--macro-calories-text)] shrink-0">
                 <ShieldCheck className="w-4 h-4" aria-hidden="true" />
               </div>
               <div className="min-w-0">

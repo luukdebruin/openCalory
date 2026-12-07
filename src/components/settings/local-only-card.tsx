@@ -51,7 +51,7 @@ export function LocalOnlyCard() {
       {/* Header + Primary Control */}
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-center gap-2.5 min-w-0 flex-1">
-          <div className="w-9 h-9 rounded-2xl bg-[var(--macro-calories)]/15 flex items-center justify-center text-[var(--macro-calories)] shrink-0">
+          <div className="w-9 h-9 rounded-2xl bg-[var(--macro-calories)]/15 flex items-center justify-center text-[var(--macro-calories-text)] shrink-0">
             <HardDrive className="w-4 h-4" aria-hidden="true" />
           </div>
           <div className="min-w-0">
@@ -70,7 +70,7 @@ export function LocalOnlyCard() {
             className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-surface-sub border border-border text-[11px] font-semibold text-foreground shrink-0"
           >
             <Lock
-              className="w-3 h-3 text-[var(--macro-calories)] shrink-0"
+              className="w-3 h-3 text-[var(--macro-calories-text)] shrink-0"
               aria-hidden="true"
             />
             <span>Locked by Server</span>

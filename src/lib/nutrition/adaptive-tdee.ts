@@ -287,8 +287,9 @@ export function buildWeeklyCheckInProposal(goals: UserGoals, result: AdaptiveTde
     fiberG: goals.fiberG,
   };
   const ratio = current.calories > 0 ? proposedCalories / current.calories : 1;
-  const proteinG = goals.targetMode !== 'custom' && goals.profile
-    ? Math.round(goals.profile.weightKg * goals.profile.proteinPerKg)
+  const profile = goals.targetMode !== 'custom' ? goals.profile : undefined;
+  const proteinG = profile && profile.weightKg > 0
+    ? Math.round(profile.weightKg * profile.proteinPerKg)
     : Math.round(current.proteinG * ratio);
   const fatFloor = Math.round((proposedCalories * 0.2) / 9);
   const fatG = Math.max(fatFloor, Math.round(current.calories > 0 ? current.fatG * ratio : fatFloor));

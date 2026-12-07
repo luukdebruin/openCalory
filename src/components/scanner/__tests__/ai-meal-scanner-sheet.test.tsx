@@ -146,7 +146,7 @@ describe('Task 10: AI Meal Scanner Sheet & HITL Review', () => {
     fireEvent.click(screen.getByRole('button', { name: /verify \/ swap/i }));
 
     // Modal opens
-    expect(screen.getByRole('dialog', { name: /verify or swap food/i })).toBeInTheDocument();
+    expect(await screen.findByRole('dialog', { name: /verify or swap food/i })).toBeInTheDocument();
 
     // Search for cached protein shake
     const searchInput = screen.getByPlaceholderText(/search staples, usda, or saved foods/i);
@@ -212,7 +212,7 @@ describe('Task 10: AI Meal Scanner Sheet & HITL Review', () => {
 
     // Add missing ingredient
     fireEvent.click(screen.getByRole('button', { name: /add missing ingredient/i }));
-    expect(screen.getByRole('dialog', { name: /verify or swap food|add ingredient/i })).toBeInTheDocument();
+    expect(await screen.findByRole('dialog', { name: /verify or swap food|add ingredient/i })).toBeInTheDocument();
 
     // Type manual ingredient if not searching, or select food
     const nameInput = screen.getByPlaceholderText(/ingredient name/i);
@@ -480,7 +480,7 @@ describe('Task 10: AI Meal Scanner Sheet & HITL Review', () => {
   });
 
   // 9. Regression: Escape key handling with open HitlVerificationSwapModal
-  test('regression: opening HitlVerificationSwapModal and pressing Escape closes ONLY swap modal while keeping AiMealScannerSheet open', () => {
+  test('regression: opening HitlVerificationSwapModal and pressing Escape closes ONLY swap modal while keeping AiMealScannerSheet open', async () => {
     const handleClose = vi.fn();
     useLoggerStore.getState().setAiDraft({
       imageDataUrl: 'data:image/jpeg;base64,photo',
@@ -500,7 +500,7 @@ describe('Task 10: AI Meal Scanner Sheet & HITL Review', () => {
 
     // Open swap modal
     fireEvent.click(screen.getByRole('button', { name: /verify \/ swap/i }));
-    expect(screen.getByRole('dialog', { name: /verify or swap food/i })).toBeInTheDocument();
+    expect(await screen.findByRole('dialog', { name: /verify or swap food/i })).toBeInTheDocument();
 
     // Press Escape
     fireEvent.keyDown(window, { key: 'Escape' });
@@ -825,7 +825,7 @@ describe('Task 10: AI Meal Scanner Sheet & HITL Review', () => {
     fireEvent.click(saveAsRecipeBtn);
 
     // RecipeBuilderModal opens pre-populated with finalized HITL items
-    expect(screen.getByRole('dialog', { name: /new custom recipe/i })).toBeInTheDocument();
+    expect(await screen.findByRole('dialog', { name: /new custom recipe/i })).toBeInTheDocument();
     const recipeTitleInput = screen.getByPlaceholderText(/recipe title/i);
     fireEvent.change(recipeTitleInput, { target: { value: 'Power Breakfast Bowl' } });
     fireEvent.click(screen.getByRole('button', { name: /^save recipe$/i }));

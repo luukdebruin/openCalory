@@ -34,10 +34,10 @@ const MACRO_META: Array<{
   shortLabel: string;
   colorCls: string;
 }> = [
-  { key: 'protein', id: 'edit-entry-protein', label: 'Protein (g)', shortLabel: 'Protein', colorCls: 'text-[var(--macro-protein)]' },
-  { key: 'carbs', id: 'edit-entry-carbs', label: 'Carbs (g)', shortLabel: 'Carbs', colorCls: 'text-[var(--macro-carbs)]' },
-  { key: 'fat', id: 'edit-entry-fat', label: 'Fat (g)', shortLabel: 'Fat', colorCls: 'text-[var(--macro-fat)]' },
-  { key: 'fiber', id: 'edit-entry-fiber', label: 'Fiber (g)', shortLabel: 'Fiber', colorCls: 'text-[var(--macro-fiber)]' },
+  { key: 'protein', id: 'edit-entry-protein', label: 'Protein (g)', shortLabel: 'Protein', colorCls: 'text-[var(--macro-protein-text)]' },
+  { key: 'carbs', id: 'edit-entry-carbs', label: 'Carbs (g)', shortLabel: 'Carbs', colorCls: 'text-[var(--macro-carbs-text)]' },
+  { key: 'fat', id: 'edit-entry-fat', label: 'Fat (g)', shortLabel: 'Fat', colorCls: 'text-[var(--macro-fat-text)]' },
+  { key: 'fiber', id: 'edit-entry-fiber', label: 'Fiber (g)', shortLabel: 'Fiber', colorCls: 'text-[var(--macro-fiber-text)]' },
 ];
 
 const METRIC_PRESETS = [50, 100, 150, 200, 250];
@@ -302,6 +302,11 @@ function EditLogEntryContent({ entry, onClose }: { entry: FoodLogEntry; onClose:
 
   const handlePresetClick = (preset: number, presetUnit: string) => {
     triggerHaptic(6);
+    const presetOption = activeServingOption ? undefined : findMatchingServingOption(servingOptions, presetUnit);
+    if (presetOption) {
+      setSelectedOptionId(presetOption.id);
+    }
+
     setAmount(String(preset));
     setUnit(presetUnit);
     setHasUnitManuallyEdited(false);
@@ -373,17 +378,19 @@ function EditLogEntryContent({ entry, onClose }: { entry: FoodLogEntry; onClose:
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (isSaving) return;
+    if (isSaving || parsedAmount <= 0) {
+      return;
+    }
+
     setIsSaving(true);
     setErrorMessage(null);
     try {
       const previousSnapshot: FoodLogEntry = { ...entry, nutritionSnapshot: cloneSnapshot(entry.nutritionSnapshot) };
       const trimmedUnit = unit.trim();
-      const resolvedUnit = trimmedUnit
-        ? hasUnitManuallyEdited
-          ? trimmedUnit
-          : formatPortionUnit(parsedAmount, trimmedUnit)
-        : entry.unit || 'g';
+      const mathUnit = hasPortionChanged && resolvedFood && activeServingOption ? activeServingOption.unit : entry.unit;
+      const resolvedUnit = directMacroEdit && hasUnitManuallyEdited && trimmedUnit
+        ? trimmedUnit
+        : formatPortionUnit(parsedAmount, mathUnit || trimmedUnit || 'g');
       const trimmedNote = note.trim();
       const updated: FoodLogEntry = {
         id: entry.id,
@@ -515,6 +522,7 @@ function EditLogEntryContent({ entry, onClose }: { entry: FoodLogEntry; onClose:
                   aria-label="Portion unit"
                   type="text"
                   value={unit}
+                  readOnly={!directMacroEdit}
                   onChange={(e) => {
                     setUnit(e.target.value);
                     setHasUnitManuallyEdited(true);
@@ -564,7 +572,7 @@ function EditLogEntryContent({ entry, onClose }: { entry: FoodLogEntry; onClose:
             <div className="space-y-2">
               <div className="flex items-center justify-between px-1">
                 <span className="text-xs font-semibold text-foreground">Scaled Nutrition</span>
-                <span className="text-xs font-bold text-[var(--macro-calories)] tabular-nums">
+                <span className="text-xs font-bold text-[var(--macro-calories-text)] tabular-nums">
                   {previewNutrition.macros.calories} kcal
                 </span>
               </div>
@@ -616,7 +624,7 @@ function EditLogEntryContent({ entry, onClose }: { entry: FoodLogEntry; onClose:
 
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between">
-                    <label htmlFor="edit-entry-calories" className="text-[11px] font-semibold text-[var(--macro-calories)]">
+                    <label htmlFor="edit-entry-calories" className="text-[11px] font-semibold text-[var(--macro-calories-text)]">
                       Calories (kcal)
                     </label>
                     <button
@@ -666,7 +674,7 @@ function EditLogEntryContent({ entry, onClose }: { entry: FoodLogEntry; onClose:
             <MealCategorySelect id="edit-entry-meal-slot" value={mealSlot} onChange={setMealSlot} />
             <div className="bg-surface-sub border border-border rounded-xl p-3 flex items-center justify-between gap-3">
               <label htmlFor="edit-entry-date" className="flex items-center gap-2 text-xs font-semibold text-foreground shrink-0">
-                <Calendar className="w-3.5 h-3.5 text-[var(--macro-calories)]" aria-hidden="true" />
+                <Calendar className="w-3.5 h-3.5 text-[var(--macro-calories-text)]" aria-hidden="true" />
                 <span>Log Date</span>
               </label>
               <input
@@ -697,7 +705,7 @@ function EditLogEntryContent({ entry, onClose }: { entry: FoodLogEntry; onClose:
 
           {errorMessage && (
             <ShakeOnError shakeKey={errorMessage}>
-              <div role="alert" className="p-2.5 rounded-xl bg-surface-sub border border-border text-[var(--neutral-over)] text-xs flex items-center gap-2">
+              <div role="alert" className="p-2.5 rounded-xl bg-surface-sub border border-border text-status-error text-xs flex items-center gap-2">
                 <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
                 <span>{errorMessage}</span>
               </div>
@@ -706,7 +714,7 @@ function EditLogEntryContent({ entry, onClose }: { entry: FoodLogEntry; onClose:
 
           <button
             type="submit"
-            disabled={isSaving}
+            disabled={isSaving || parsedAmount <= 0}
             className="tactile-press w-full py-2.5 px-4 rounded-full bg-foreground text-background font-semibold text-xs hover:opacity-90 disabled:opacity-50 flex items-center justify-center gap-1.5 shadow-xs"
           >
             <Check className="w-3.5 h-3.5" aria-hidden="true" />

@@ -84,7 +84,7 @@ export const HitlIngredientRow = React.memo(function HitlIngredientRow({
           </span>
           {item.verifiedSource ? (
             <span
-              className="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full bg-[var(--macro-carbs)]/15 text-[var(--macro-carbs)] font-semibold shrink-0"
+              className="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full bg-[var(--macro-carbs)]/15 text-[var(--macro-carbs-text)] font-semibold shrink-0"
               title={`Verified against ${item.verifiedSource}`}
             >
               <CheckCircle2 className="w-3 h-3" aria-hidden="true" />
@@ -107,7 +107,7 @@ export const HitlIngredientRow = React.memo(function HitlIngredientRow({
             onClick={() => onOpenVerifySwap(item)}
             className="macro-spring active:scale-95 px-2.5 py-1 text-[11px] font-medium rounded-full bg-surface-elevated border border-border text-foreground hover:bg-card flex items-center gap-1 shadow-xs"
           >
-            <RefreshCw className="w-3 h-3 text-[var(--macro-calories)]" aria-hidden="true" />
+            <RefreshCw className="w-3 h-3 text-[var(--macro-calories-text)]" aria-hidden="true" />
             <span>Verify / Swap</span>
           </button>
           <button
@@ -124,19 +124,19 @@ export const HitlIngredientRow = React.memo(function HitlIngredientRow({
       {/* Row Nutrition Summary */}
       <div className="flex items-baseline justify-between text-xs text-muted-foreground pt-0.5">
         <div className="flex items-baseline gap-1">
-          <span className="font-bold text-sm text-[var(--macro-calories)] tabular-nums">
+          <span className="font-bold text-sm text-[var(--macro-calories-text)] tabular-nums">
             {Math.round(macros.calories)}
           </span>
           <span className="text-[11px]">kcal</span>
         </div>
         <div className="flex items-center gap-2 text-[11px] tabular-nums">
-          <span><strong className="text-[var(--macro-protein)]">{macros.protein}</strong>P</span>
+          <span><strong className="text-[var(--macro-protein-text)]">{macros.protein}</strong>P</span>
           <span>&bull;</span>
-          <span><strong className="text-[var(--macro-carbs)]">{macros.carbs}</strong>C</span>
+          <span><strong className="text-[var(--macro-carbs-text)]">{macros.carbs}</strong>C</span>
           <span>&bull;</span>
-          <span><strong className="text-[var(--macro-fat)]">{macros.fat}</strong>F</span>
+          <span><strong className="text-[var(--macro-fat-text)]">{macros.fat}</strong>F</span>
           <span>&bull;</span>
-          <span><strong className="text-[var(--macro-fiber)]">{macros.fiber}</strong>Fib</span>
+          <span><strong className="text-[var(--macro-fiber-text)]">{macros.fiber}</strong>Fib</span>
         </div>
       </div>
 

@@ -554,7 +554,7 @@ describe('aggregateDailySummary & Adherence-Neutral Analytics', () => {
   });
 
   describe('HomePage dashboard integration', () => {
-    it('renders dashboard with date navigation and opens quick log sheet', () => {
+    it('renders dashboard with date navigation and opens quick log sheet', async () => {
       useLoggerStore.setState({
         activeDate: '2026-11-14',
         activeMealSlot: 'breakfast',
@@ -578,7 +578,7 @@ describe('aggregateDailySummary & Adherence-Neutral Analytics', () => {
       expect(screen.queryByText('Snacks')).not.toBeInTheDocument();
 
       const loggedSection = screen.getByRole('region', { name: 'Logged Entries' });
-      expect(within(loggedSection).getByText('No entries logged yet')).toBeInTheDocument();
+      expect(await within(loggedSection).findByText('No entries logged yet')).toBeInTheDocument();
 
       // Date navigation: click previous day
       const prevBtn = screen.getByRole('button', { name: /previous day/i });

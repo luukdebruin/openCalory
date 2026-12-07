@@ -335,6 +335,62 @@ describe('EditLogEntryDrawer & Notes Display', () => {
     });
   });
 
+  it('disables saving when the amount is zero or empty', async () => {
+    const entry = makeEntry({ id: 'e-zero-save' });
+    await db.foodLogs.put(entry);
+
+    render(<EditLogEntryDrawer entry={entry} onClose={vi.fn()} />);
+
+    const saveBtn = screen.getByRole('button', { name: /save changes/i });
+    fireEvent.change(screen.getByLabelText(/portion amount/i), { target: { value: '0' } });
+    expect(saveBtn).toBeDisabled();
+
+    fireEvent.change(screen.getByLabelText(/portion amount/i), { target: { value: '' } });
+    expect(saveBtn).toBeDisabled();
+
+    fireEvent.submit(saveBtn.closest('form')!);
+    const saved = await db.foodLogs.get('e-zero-save');
+    expect(saved?.amount).toBe(100);
+  });
+
+  it('keeps the unit read-only and saves the unit of the option used for scaling', async () => {
+    const egg: FoodItem = {
+      id: 'usda:egg',
+      source: 'usda',
+      name: 'Whole Egg',
+      basis: 'per100g',
+      servingSize: 100,
+      servingUnit: 'g',
+      servingWeightGrams: 100,
+      servingOptions: [
+        { id: 'large', label: 'large (50g)', unit: 'large', grams: 50, defaultAmount: 1 },
+        { id: 'g', label: 'g', unit: 'g', grams: 1, defaultAmount: 100 },
+      ],
+      nutrientsPerBasis: { calories: 140, protein: 12, carbs: 1, fat: 10, fiber: 0 },
+      micronutrientsPerBasis: {},
+      updatedAt: 1000,
+    };
+    await db.foodsCache.put(egg);
+
+    const entry = makeEntry({ id: 'e-bowl', foodId: 'usda:egg', name: 'Whole Egg', amount: 1, unit: 'bowl', calories: 280 });
+    await db.foodLogs.put(entry);
+
+    render(<EditLogEntryDrawer entry={entry} onClose={vi.fn()} />);
+
+    expect(screen.getByLabelText(/portion unit/i)).toHaveAttribute('readonly');
+    await screen.findByRole('group', { name: /serving unit options/i });
+
+    fireEvent.click(screen.getByRole('button', { name: '100g' }));
+    fireEvent.click(screen.getByRole('button', { name: /save changes/i }));
+
+    await waitFor(async () => {
+      const saved = await db.foodLogs.get('e-bowl');
+      expect(saved?.unit).toBe('g');
+      expect(saved?.amount).toBe(100);
+      expect(saved?.nutritionSnapshot.calories).toBe(140);
+    });
+  });
+
   it('defaults "Edit macros directly" ON for quick_add entries, supports direct edits, and trims empty notes', async () => {
     const entry = makeEntry({
       id: 'e-qa',

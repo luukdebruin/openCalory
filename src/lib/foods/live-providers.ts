@@ -23,6 +23,7 @@ const OFF_HEADERS = { 'User-Agent': OFF_USER_AGENT, Accept: 'application/json' }
 const LUCENE_SPECIAL_CHARS_RE = /[+\-!(){}[\]^"~*?:\\/|&]/g;
 const VALID_OFF_BARCODE_RE = /^\d{8,14}$/;
 const MAX_OFF_INDEX_PRODUCT_FETCHES = 6;
+const HTTP_NOT_FOUND = 404;
 
 interface CacheEntry<T> { value: T; expiresAt: number; }
 interface FatSecretTokenCache { token: string; credKey: string; expiresAt: number; }
@@ -130,6 +131,20 @@ export class OffSearchHttpError extends Error {
     this.name = 'OffSearchHttpError';
     this.host = host;
     this.status = status;
+  }
+}
+
+/** Thrown when every barcode provider failed, so callers can tell an outage from a miss. */
+export class BarcodeProvidersDownError extends Error {
+  constructor() {
+    super('All barcode providers failed');
+    this.name = 'BarcodeProvidersDownError';
+  }
+}
+
+function assertNotUpstreamFailure(res: Response): void {
+  if (!res.ok && res.status !== HTTP_NOT_FOUND) {
+    throw new Error(`Provider returned ${res.status}`);
   }
 }
 
@@ -566,6 +581,7 @@ export async function fetchOffProduct(
     { method: 'GET', headers: OFF_HEADERS },
     signal
   );
+  assertNotUpstreamFailure(res);
   if (!res.ok) return null;
   const data = (await res.json()) as { status?: number; code?: string; product?: OffProduct };
   if (!data || data.status === 0 || !data.product || typeof data.product !== 'object') return null;
@@ -591,6 +607,7 @@ async function lookupNutritionixBarcode(code: string, signal?: AbortSignal): Pro
     { method: 'GET', headers: nutritionixHeaders() },
     signal
   );
+  assertNotUpstreamFailure(res);
   if (!res.ok) return null;
   const first = ((await res.json()) as { foods?: NutritionixFoodRaw[] })?.foods?.[0];
   return first ? mapNutritionixFood(first, code) : null;
@@ -604,6 +621,7 @@ async function lookupFatSecretBarcode(code: string, signal?: AbortSignal): Promi
     { method: 'GET', headers },
     signal
   );
+  assertNotUpstreamFailure(findRes);
   if (!findRes.ok) return null;
   const foodId = ((await findRes.json()) as { food_id?: { value?: string } })?.food_id?.value?.trim();
   if (!foodId) return null;
@@ -637,11 +655,18 @@ export async function lookupBarcodeLiveProviders(
     ...(configured.includes('nutritionix') ? [() => lookupNutritionixBarcode(lookupCode, options?.signal)] : []),
     ...(configured.includes('fatsecret') ? [() => lookupFatSecretBarcode(lookupCode, options?.signal)] : []),
   ];
+  let failures = 0;
   for (const run of lookups) {
     try {
       const hit = await run();
       if (hit) { setBoundedCache(barcodeCache, cacheKey, hit); return hit; }
-    } catch { /* fall through to next provider */ }
+    } catch {
+      failures += 1;
+    }
+  }
+
+  if (failures === lookups.length) {
+    throw new BarcodeProvidersDownError();
   }
   return null;
 }

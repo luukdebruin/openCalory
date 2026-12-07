@@ -256,7 +256,7 @@ export function HitlVerificationSwapModal({
               autoFocus
             />
             {isSearching && (
-              <Loader2 className="w-4 h-4 text-[var(--macro-calories)] animate-spin absolute right-3 top-1/2 -translate-y-1/2" aria-hidden="true" />
+              <Loader2 className="w-4 h-4 text-[var(--macro-calories-text)] animate-spin absolute right-3 top-1/2 -translate-y-1/2" aria-hidden="true" />
             )}
           </div>
 
@@ -279,10 +279,10 @@ export function HitlVerificationSwapModal({
                     </div>
                     {food.brand && <p className="text-[11px] text-muted-foreground truncate">{food.brand}</p>}
                     <p className="text-[11px] text-muted-foreground/80 mt-1 tabular-nums">
-                      <span className="text-[var(--macro-calories)] font-semibold">{Math.round(food.nutrientsPerBasis.calories)} kcal</span> &bull;{' '}
-                      <span className="text-[var(--macro-protein)]">{food.nutrientsPerBasis.protein}g P</span> &bull;{' '}
-                      <span className="text-[var(--macro-carbs)]">{food.nutrientsPerBasis.carbs}g C</span> &bull;{' '}
-                      <span className="text-[var(--macro-fat)]">{food.nutrientsPerBasis.fat}g F</span>
+                      <span className="text-[var(--macro-calories-text)] font-semibold">{Math.round(food.nutrientsPerBasis.calories)} kcal</span> &bull;{' '}
+                      <span className="text-[var(--macro-protein-text)]">{food.nutrientsPerBasis.protein}g P</span> &bull;{' '}
+                      <span className="text-[var(--macro-carbs-text)]">{food.nutrientsPerBasis.carbs}g C</span> &bull;{' '}
+                      <span className="text-[var(--macro-fat-text)]">{food.nutrientsPerBasis.fat}g F</span>
                       <span className="text-[10px] ml-1 opacity-70">
                         ({food.basis === 'perServing' ? `${food.servingSize}${food.servingUnit}` : 'per 100g'})
                       </span>

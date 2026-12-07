@@ -26,9 +26,9 @@ interface QuickAddDraft {
 }
 
 const MACRO_FIELDS = [
-  { key: 'protein', id: 'quick-add-protein', label: 'Protein (g)', ariaLabel: 'Protein', cls: 'text-[var(--macro-protein)]' },
-  { key: 'carbs', id: 'quick-add-carbs', label: 'Carbs (g)', ariaLabel: 'Carbs', cls: 'text-[var(--macro-carbs)]' },
-  { key: 'fat', id: 'quick-add-fat', label: 'Fat (g)', ariaLabel: 'Fat', cls: 'text-[var(--macro-fat)]' },
+  { key: 'protein', id: 'quick-add-protein', label: 'Protein (g)', ariaLabel: 'Protein', cls: 'text-[var(--macro-protein-text)]' },
+  { key: 'carbs', id: 'quick-add-carbs', label: 'Carbs (g)', ariaLabel: 'Carbs', cls: 'text-[var(--macro-carbs-text)]' },
+  { key: 'fat', id: 'quick-add-fat', label: 'Fat (g)', ariaLabel: 'Fat', cls: 'text-[var(--macro-fat-text)]' },
 ] as const;
 
 function readQuickAddDraft(): Partial<QuickAddDraft> {
@@ -195,7 +195,7 @@ function QuickAddContent({ date, mealSlot, onClose }: Omit<QuickAddDrawerProps, 
         <div className="w-9 h-1 rounded-full bg-border mx-auto mb-3 shrink-0 sm:hidden" aria-hidden="true" />
         <div className="shrink-0 flex items-center justify-between pb-3 border-b border-border">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-[var(--macro-fat)]/15 flex items-center justify-center text-[var(--macro-fat)]">
+            <div className="w-8 h-8 rounded-xl bg-[var(--macro-fat)]/15 flex items-center justify-center text-[var(--macro-fat-text)]">
               <Zap className="w-4 h-4" aria-hidden="true" />
             </div>
             <div>
@@ -253,7 +253,7 @@ function QuickAddContent({ date, mealSlot, onClose }: Omit<QuickAddDrawerProps, 
                 aria-label="Sync to macros"
                 className="tactile-press inline-flex items-center gap-1 text-[10px] text-muted-foreground hover:text-foreground px-2.5 py-1 rounded-full bg-card border border-border"
               >
-                <RefreshCw className={`w-2.5 h-2.5 ${isCalorieOverridden ? 'text-[var(--macro-calories)]' : ''}`} aria-hidden="true" />
+                <RefreshCw className={`w-2.5 h-2.5 ${isCalorieOverridden ? 'text-[var(--macro-calories-text)]' : ''}`} aria-hidden="true" />
                 <span>Sync to macros</span>
               </button>
             </div>
@@ -271,7 +271,7 @@ function QuickAddContent({ date, mealSlot, onClose }: Omit<QuickAddDrawerProps, 
               <p className="text-[11px] text-[var(--neutral-over)]">Negative calories will clamp to 0 on save.</p>
             )}
             {isCalorieOverridden && (
-              <p className="text-[10px] text-[var(--macro-calories)] font-medium">Manual calorie override active (does not recalculate from macros)</p>
+              <p className="text-[10px] text-[var(--macro-calories-text)] font-medium">Manual calorie override active (does not recalculate from macros)</p>
             )}
           </div>
 
@@ -323,7 +323,7 @@ function QuickAddContent({ date, mealSlot, onClose }: Omit<QuickAddDrawerProps, 
 
           {errorMessage && (
             <ShakeOnError shakeKey={errorMessage}>
-              <div role="alert" className="p-2.5 rounded-xl bg-surface-sub border border-border text-[var(--neutral-over)] text-xs flex items-center gap-2">
+              <div role="alert" className="p-2.5 rounded-xl bg-surface-sub border border-border text-status-error text-xs flex items-center gap-2">
                 <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
                 <span>{errorMessage}</span>
               </div>

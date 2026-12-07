@@ -18,7 +18,7 @@ import { FoodSearchDrawer } from "@/components/logging/food-search-drawer";
 import { OnboardingWizardGate } from "@/components/onboarding/onboarding-wizard-gate";
 import { useLoggerStore } from "@/stores/logger-store";
 import { db } from "@/lib/db/opencalory-db";
-import { isCloudSyncEnabled, syncWithCentralDb } from "@/lib/db/cloud-sync";
+import { isCloudSyncEnabled, isSyncFresh, syncWithCentralDb } from "@/lib/db/cloud-sync";
 import { useLocalOnlyConfig } from "@/lib/config/local-only";
 import { initClientCatalogIfCached } from "@/lib/foods/client-catalog";
 import { isTestEnvironment, triggerHaptic } from "@/lib/motion";
@@ -29,6 +29,8 @@ const BarcodeScannerDrawer = dynamic(() => import("@/components/scanner/barcode-
 const AiMealScannerSheet = dynamic(() => import("@/components/scanner/ai-meal-scanner-sheet").then((m) => m.AiMealScannerSheet), { ssr: false });
 const AiMealIdeasDrawer = dynamic(() => import("@/components/scanner/ai-meal-ideas-drawer").then((m) => m.AiMealIdeasDrawer), { ssr: false });
 const WeighInDrawer = dynamic(() => import("@/components/weight/weigh-in-drawer").then((m) => m.WeighInDrawer), { ssr: false });
+
+const ROLLOVER_CHECK_MS = 60_000;
 
 export { QuickActionDock };
 export type { QuickActionType };
@@ -109,9 +111,9 @@ function SyncAuthModal() {
 export function AppShell({ children, onQuickAction }: AppShellProps) {
   const [isDockOpen, setIsDockOpen] = useState(false);
   const [initialSyncDone, setInitialSyncDone] = useState(false);
+  const lastSyncStateKey = useRef<string | null>(null);
   const pathname = usePathname() ?? "/";
   const { direction: routeDirection } = useRouteDirection();
-  const hasQuickSearchBar = pathname === "/" || pathname === "/log" || pathname.startsWith("/log/");
   const activeSheet = useLoggerStore((s) => s.activeSheet);
   const openSheet = useLoggerStore((s) => s.openSheet);
   const closeSheet = useLoggerStore((s) => s.closeSheet);
@@ -121,6 +123,7 @@ export function AppShell({ children, onQuickAction }: AppShellProps) {
   const setEditingEntry = useLoggerStore((s) => s.setEditingEntry);
   const editingWeight = useLoggerStore((s) => s.editingWeight);
   const syncAuthLocked = useLoggerStore((s) => s.syncAuthLocked);
+  const rollToToday = useLoggerStore((s) => s.rollToToday);
   const { isLocalOnly } = useLocalOnlyConfig();
 
   // Restore & debounced persist per-route scroll position
@@ -172,16 +175,28 @@ export function AppShell({ children, onQuickAction }: AppShellProps) {
   useEffect(() => {
     let cancelled = false;
     const canSync = () => !isLocalOnly && !useLoggerStore.getState().syncAuthLocked && isCloudSyncEnabled();
+    const syncStateKey = `${isLocalOnly}|${syncAuthLocked}`;
+    const isSyncStateChange = lastSyncStateKey.current !== null && lastSyncStateKey.current !== syncStateKey;
+    lastSyncStateKey.current = syncStateKey;
 
     void (async () => {
-      if (canSync()) await syncWithCentralDb(db).catch((err) => console.error("Central DB sync warning:", err));
+      // Each page mounts its own AppShell; skip the full re-sync on tab switches
+      const shouldSync = canSync() && (isSyncStateChange || !isSyncFresh());
+      if (shouldSync) {
+        await syncWithCentralDb(db).catch((err) => console.error("Central DB sync warning:", err));
+      }
+
       if (!cancelled) setInitialSyncDone(true);
     })();
 
     if (isLocalOnly || syncAuthLocked || !isCloudSyncEnabled()) return () => { cancelled = true; };
 
     const onVisibility = () => {
-      if (document.visibilityState === "visible" && canSync()) syncWithCentralDb(db).catch(() => {});
+      if (document.visibilityState !== "visible" || !canSync() || isSyncFresh()) {
+        return;
+      }
+
+      syncWithCentralDb(db).catch(() => {});
     };
     window.addEventListener("focus", onVisibility);
     document.addEventListener("visibilitychange", onVisibility);
@@ -191,6 +206,23 @@ export function AppShell({ children, onQuickAction }: AppShellProps) {
       document.removeEventListener("visibilitychange", onVisibility);
     };
   }, [isLocalOnly, syncAuthLocked]);
+
+  useEffect(() => {
+    const onResume = () => {
+      if (document.visibilityState === "visible") {
+        rollToToday();
+      }
+    };
+
+    const timer = window.setInterval(rollToToday, ROLLOVER_CHECK_MS);
+    window.addEventListener("focus", onResume);
+    document.addEventListener("visibilitychange", onResume);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("focus", onResume);
+      document.removeEventListener("visibilitychange", onResume);
+    };
+  }, [rollToToday]);
 
   const handleAction = (action: QuickActionType) => {
     triggerHaptic(8);
@@ -210,11 +242,7 @@ export function AppShell({ children, onQuickAction }: AppShellProps) {
       <DesktopSidebar onOpenQuickActions={openQuickActions} onDirectAction={handleAction} />
       <div
         data-testid="app-shell-container"
-        className={`flex-1 min-w-0 w-full max-w-6xl mx-auto min-h-dvh flex flex-col relative pt-[env(safe-area-inset-top)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] ${
-          hasQuickSearchBar
-            ? "pb-[calc(9.5rem+env(safe-area-inset-bottom))] sm:pb-[calc(10rem+env(safe-area-inset-bottom))] lg:pb-8"
-            : "pb-[calc(6.25rem+env(safe-area-inset-bottom))] sm:pb-[calc(6.75rem+env(safe-area-inset-bottom))] lg:pb-8"
-        }`}
+        className="flex-1 min-w-0 w-full max-w-6xl mx-auto min-h-dvh flex flex-col relative pt-[env(safe-area-inset-top)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] pb-[calc(6.25rem+env(safe-area-inset-bottom))] sm:pb-[calc(6.75rem+env(safe-area-inset-bottom))] lg:pb-8"
       >
         {syncAuthLocked && !isLocalOnly && <SyncAuthModal />}
         <OnboardingWizardGate initialSyncDone={initialSyncDone} />
@@ -227,7 +255,7 @@ export function AppShell({ children, onQuickAction }: AppShellProps) {
 
         <UndoToast />
         <CommandPalette />
-        <BottomNav onOpenQuickActions={openQuickActions} onDirectAction={handleAction} />
+        <BottomNav onOpenQuickActions={openQuickActions} />
         <QuickActionDock open={isDockOpen} onAction={handleAction} onClose={() => setIsDockOpen(false)} />
         <QuickAddDrawer open={activeSheet === "quick-add"} date={activeDate} mealSlot={activeMealSlot} onClose={closeSheet} />
         <FoodSearchDrawer open={activeSheet === "search"} date={activeDate} mealSlot={activeMealSlot} onClose={closeSheet} />

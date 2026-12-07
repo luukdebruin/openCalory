@@ -4,8 +4,9 @@ import React, { useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Activity, BarChart3, Plus, Scale } from 'lucide-react';
 import { db } from '@/lib/db/opencalory-db';
-import { DEFAULT_RDA_MICROS, resolveGoalsForDate } from '@/lib/nutrition/goals';
+import { DEFAULT_GOALS, resolveGoalsForDate } from '@/lib/nutrition/goals';
 import { aggregateDailySummary } from '@/lib/nutrition/daily-summary';
+import { computeRollingWeeklySummary } from '@/lib/nutrition/weekly-summary';
 import {
   buildWeeklyCheckInProposal,
   computeAdaptiveTdee,
@@ -29,7 +30,7 @@ import { MicronutrientPanel } from '@/components/dashboard/micronutrient-panel';
 import { AnimatedNumber, PageStagger, ScrollReveal, StaggerItem } from '@/components/motion/motion-primitives';
 import { useLoggerStore } from '@/stores/logger-store';
 import { triggerHaptic } from '@/lib/motion';
-import type { FoodLogEntry, UserGoals, WeightLogEntry } from '@/types/nutrition';
+import type { WeightLogEntry } from '@/types/nutrition';
 
 const RANGE_OPTIONS = [
   { value: '7', label: '7D' },
@@ -43,49 +44,7 @@ const INTAKE_MODE_OPTIONS = [
   { value: 'macros', label: 'Macros' },
 ] as const;
 
-const FALLBACK_GOALS: UserGoals = {
-  id: 'active',
-  dailyCalories: 2000,
-  proteinG: 150,
-  carbsG: 200,
-  fatG: 65,
-  fiberG: 30,
-  micronutrientTargets: { ...DEFAULT_RDA_MICROS },
-  mealSlots: [],
-  weightUnit: 'kg',
-  updatedAt: 0,
-};
-
 const EMPTY_SUBSCRIBE = () => () => {};
-
-function computeRollingWeeklySummary(logs: FoodLogEntry[], goals: UserGoals) {
-  const loggedDays = new Set(logs.map((l) => l.date)).size;
-  if (loggedDays <= 1) return aggregateDailySummary(logs, goals);
-  const factor = 1 / loggedDays;
-  return aggregateDailySummary(
-    logs.map((l) => {
-      const snap = l.nutritionSnapshot;
-      const scaledMicros: Record<string, number> = {};
-      if (snap?.micros) {
-        for (const [k, v] of Object.entries(snap.micros)) {
-          if (typeof v === 'number' && Number.isFinite(v)) scaledMicros[k] = v * factor;
-        }
-      }
-      return {
-        ...l,
-        nutritionSnapshot: {
-          calories: (snap?.calories ?? 0) * factor,
-          protein: (snap?.protein ?? 0) * factor,
-          carbs: (snap?.carbs ?? 0) * factor,
-          fat: (snap?.fat ?? 0) * factor,
-          fiber: (snap?.fiber ?? 0) * factor,
-          micros: scaledMicros,
-        },
-      };
-    }),
-    goals
-  );
-}
 
 const formatSignedKcal = (val: number): string => {
   const r = Math.round(val);
@@ -115,7 +74,7 @@ export default function TrendsPage() {
   const weightLogs = useLiveQuery(() => db.weightLogs.toArray(), []);
   const userGoals = useLiveQuery(() => db.userGoals.get('active'), []);
 
-  const activeGoals = userGoals ?? FALLBACK_GOALS;
+  const activeGoals = userGoals ?? DEFAULT_GOALS;
   const weightUnit: 'kg' | 'lb' = resolveUnitSystem(activeGoals) === 'imperial' ? 'lb' : 'kg';
   const safeFoodLogs = useMemo(() => foodLogs ?? [], [foodLogs]);
   const safeWeightLogs = useMemo(() => weightLogs ?? [], [weightLogs]);
@@ -157,9 +116,9 @@ export default function TrendsPage() {
   };
 
   const macroSplitCols = [
-    { pct: analytics.macroPct.protein, avg: analytics.avgProtein, code: 'P', color: 'var(--macro-protein)', round: 'rounded-l-full' },
-    { pct: analytics.macroPct.carbs, avg: analytics.avgCarbs, code: 'C', color: 'var(--macro-carbs)', round: '' },
-    { pct: analytics.macroPct.fat, avg: analytics.avgFat, code: 'F', color: 'var(--macro-fat)', round: 'rounded-r-full' },
+    { pct: analytics.macroPct.protein, avg: analytics.avgProtein, code: 'P', color: 'var(--macro-protein)', textColor: 'var(--macro-protein-text)', round: 'rounded-l-full' },
+    { pct: analytics.macroPct.carbs, avg: analytics.avgCarbs, code: 'C', color: 'var(--macro-carbs)', textColor: 'var(--macro-carbs-text)', round: '' },
+    { pct: analytics.macroPct.fat, avg: analytics.avgFat, code: 'F', color: 'var(--macro-fat)', textColor: 'var(--macro-fat-text)', round: 'rounded-r-full' },
   ];
 
   return (
@@ -266,7 +225,7 @@ export default function TrendsPage() {
               <div className="grid grid-cols-3 gap-2 tabular-nums">
                 {macroSplitCols.map((m) => (
                   <div key={m.code} className="min-w-0">
-                    <div className="text-sm font-bold whitespace-nowrap" style={{ color: m.color }}>
+                    <div className="text-sm font-bold whitespace-nowrap" style={{ color: m.textColor }}>
                       <AnimatedNumber value={m.pct} />% {m.code}
                     </div>
                     <div className="text-[11px] text-muted-foreground whitespace-nowrap">{Math.round(m.avg)}g/d</div>
@@ -280,7 +239,7 @@ export default function TrendsPage() {
             <section className="w-full flex flex-col bg-card border border-border/50 rounded-2xl p-4 sm:p-5 space-y-3">
               <div className="flex items-start justify-between gap-2">
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <div className="w-8 h-8 rounded-xl bg-[var(--macro-fiber)]/15 flex items-center justify-center text-[var(--macro-fiber)] shrink-0">
+                  <div className="w-8 h-8 rounded-xl bg-[var(--macro-fiber)]/15 flex items-center justify-center text-[var(--macro-fiber-text)] shrink-0">
                     <Scale className="w-4 h-4" aria-hidden="true" />
                   </div>
                   <div className="min-w-0">
@@ -293,7 +252,7 @@ export default function TrendsPage() {
                 </div>
                 {adaptive.latestTrendKg !== null && (
                   <div className="text-right tabular-nums shrink-0">
-                    <div className="text-sm font-bold" style={{ color: 'var(--macro-calories)' }}>
+                    <div className="text-sm font-bold" style={{ color: 'var(--macro-calories-text)' }}>
                       {formatWeight(adaptive.latestTrendKg, weightUnit)}
                     </div>
                     <div className="text-[11px] text-muted-foreground">EMA trend</div>
@@ -308,7 +267,7 @@ export default function TrendsPage() {
             <section className="w-full flex flex-col bg-card border border-border/50 rounded-2xl p-4 sm:p-5 space-y-3">
               <div className="flex items-start justify-between gap-2">
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <div className="w-8 h-8 rounded-xl bg-[var(--macro-calories)]/15 flex items-center justify-center text-[var(--macro-calories)] shrink-0">
+                  <div className="w-8 h-8 rounded-xl bg-[var(--macro-calories)]/15 flex items-center justify-center text-[var(--macro-calories-text)] shrink-0">
                     <Activity className="w-4 h-4" aria-hidden="true" />
                   </div>
                   <div className="min-w-0">
@@ -336,7 +295,7 @@ export default function TrendsPage() {
             <section className="bg-card border border-border/50 rounded-2xl p-4 sm:p-5 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <div className="w-8 h-8 rounded-xl bg-[var(--macro-carbs)]/15 flex items-center justify-center text-[var(--macro-carbs)] shrink-0">
+                  <div className="w-8 h-8 rounded-xl bg-[var(--macro-carbs)]/15 flex items-center justify-center text-[var(--macro-carbs-text)] shrink-0">
                     <BarChart3 className="w-4 h-4" aria-hidden="true" />
                   </div>
                   <div className="min-w-0">

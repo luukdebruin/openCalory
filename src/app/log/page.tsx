@@ -6,42 +6,10 @@ import { SettingsHeaderLink } from '@/components/shell/settings-header-link';
 import { MealSlotsView } from '@/components/log/meal-slots-view';
 import { DatePickerPopover } from '@/components/log/date-picker-popover';
 import { PageStagger, StaggerItem } from '@/components/motion/motion-primitives';
-import { useLoggerStore } from '@/stores/logger-store';
+import { formatHumanDate, getTodayIsoDate, useLoggerStore } from '@/stores/logger-store';
 import { offsetIsoDate } from '@/lib/recipes/recipe-builder';
 import { runViewTransition, triggerHaptic } from '@/lib/motion';
 import { ChevronLeft, ChevronRight, Calendar, RotateCcw } from 'lucide-react';
-
-function getTodayIsoDate(): string {
-  const d = new Date();
-  const year = d.getFullYear();
-  const month = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
-}
-
-function formatDisplayDate(iso: string): { label: string; isToday: boolean } {
-  const d = new Date();
-  const todayY = d.getFullYear();
-  const todayM = String(d.getMonth() + 1).padStart(2, '0');
-  const todayD = String(d.getDate()).padStart(2, '0');
-  const todayIso = `${todayY}-${todayM}-${todayD}`;
-
-  const isToday = iso === todayIso;
-  const parts = (iso || '').split('-').map(Number);
-  if (parts.length !== 3 || parts.some(isNaN)) {
-    return { label: iso, isToday };
-  }
-
-  const [y, m, day] = parts;
-  const dateObj = new Date(y, m - 1, day);
-  const dayName = dateObj.toLocaleDateString('en-US', { weekday: 'short' });
-  const monthName = dateObj.toLocaleDateString('en-US', { month: 'short' });
-
-  return {
-    label: isToday ? `Today, ${monthName} ${day}` : `${dayName}, ${monthName} ${day}`,
-    isToday,
-  };
-}
 
 export default function LogPage() {
   const activeDate = useLoggerStore((s) => s.activeDate);
@@ -49,7 +17,8 @@ export default function LogPage() {
   const setActiveDate = useLoggerStore((s) => s.setActiveDate);
   const touchStartX = useRef<number | null>(null);
 
-  const { label, isToday } = formatDisplayDate(activeDate);
+  const label = formatHumanDate(activeDate);
+  const isToday = activeDate === getTodayIsoDate();
 
   const handlePrevDay = () => {
     triggerHaptic(8);

@@ -5,10 +5,12 @@ import Link from 'next/link';
 import { AnimatePresence, motion } from 'motion/react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, generateId } from '@/lib/db/opencalory-db';
+import { markRestored } from '@/lib/db/cloud-sync';
 import { getTodayIsoDate, useLoggerStore } from '@/stores/logger-store';
 import { useLocalOnlyConfig } from '@/lib/config/local-only';
-import { DEFAULT_RDA_MICROS, resolveGoalsForDate } from '@/lib/nutrition/goals';
+import { DEFAULT_GOALS, resolveGoalsForDate } from '@/lib/nutrition/goals';
 import { aggregateDailySummary } from '@/lib/nutrition/daily-summary';
+import { computeRollingWeeklySummary } from '@/lib/nutrition/weekly-summary';
 import { computeAdaptiveTdee } from '@/lib/nutrition/adaptive-tdee';
 import { computeRangeAnalytics } from '@/lib/nutrition/analytics';
 import { formatWeight, resolveUnitSystem } from '@/lib/nutrition/unit-conversion';
@@ -30,21 +32,8 @@ import {
 import { FoodRowSkeleton } from '@/components/ui/skeleton';
 import { PageStagger, ScrollReveal, StaggerItem } from '@/components/motion/motion-primitives';
 import { SPRING_EXPRESSIVE, isTestEnvironment, runViewTransition, triggerHaptic } from '@/lib/motion';
-import type { FoodLogEntry, UserGoals } from '@/types/nutrition';
+import type { FoodLogEntry } from '@/types/nutrition';
 import { Calendar, ChevronLeft, ChevronRight, Plus, RotateCcw, Scale, SlidersHorizontal, Sparkles, X } from 'lucide-react';
-
-const FALLBACK_GOALS: UserGoals = {
-  id: 'active',
-  dailyCalories: 2000,
-  proteinG: 150,
-  carbsG: 200,
-  fatG: 65,
-  fiberG: 30,
-  micronutrientTargets: { ...DEFAULT_RDA_MICROS },
-  mealSlots: [],
-  weightUnit: 'kg',
-  updatedAt: 0,
-};
 
 const nowMs = () => Date.now();
 
@@ -58,33 +47,6 @@ function formatUpperHeaderDate(iso: string): { kicker: string; isToday: boolean 
   };
 }
 
-function computeRollingWeeklySummary(logs: FoodLogEntry[], goals: UserGoals) {
-  const loggedDays = new Set(logs.map((l) => l.date)).size;
-  if (loggedDays <= 1) return aggregateDailySummary(logs, goals);
-  const factor = 1 / loggedDays;
-  const scaled: FoodLogEntry[] = logs.map((l) => {
-    const snap = l.nutritionSnapshot;
-    const scaledMicros: Record<string, number> = {};
-    if (snap?.micros) {
-      for (const [k, v] of Object.entries(snap.micros)) {
-        if (typeof v === 'number' && Number.isFinite(v)) scaledMicros[k] = v * factor;
-      }
-    }
-    return {
-      ...l,
-      nutritionSnapshot: {
-        calories: (snap?.calories ?? 0) * factor,
-        protein: (snap?.protein ?? 0) * factor,
-        carbs: (snap?.carbs ?? 0) * factor,
-        fat: (snap?.fat ?? 0) * factor,
-        fiber: (snap?.fiber ?? 0) * factor,
-        micros: scaledMicros,
-      },
-    };
-  });
-  return aggregateDailySummary(scaled, goals);
-}
-
 export default function HomePage() {
   const activeDate = useLoggerStore((s) => s.activeDate);
   const dateDirection = useLoggerStore((s) => s.dateDirection);
@@ -95,16 +57,14 @@ export default function HomePage() {
   const showUndoToast = useLoggerStore((s) => s.showUndoToast);
   const { isLocalOnly } = useLocalOnlyConfig();
   const [expandedEntryId, setExpandedEntryId] = useState<string | null>(null);
-  const [hasLoadedOnce, setHasLoadedOnce] = useState(false);
   const [diaryViewMode, setDiaryViewMode] = useDiaryViewMode();
   const headerTouchStartX = useRef<number | null>(null);
 
   const windowStartDate = useMemo(() => offsetIsoDate(activeDate, -29), [activeDate]);
-  const rangeLogs = useLiveQuery(async () => {
-    const rows = await db.foodLogs.where('date').between(windowStartDate, activeDate, true, true).toArray();
-    setHasLoadedOnce(true);
-    return rows;
-  }, [windowStartDate, activeDate]);
+  const rangeLogs = useLiveQuery(
+    () => db.foodLogs.where('date').between(windowStartDate, activeDate, true, true).toArray(),
+    [windowStartDate, activeDate]
+  );
   const userGoals = useLiveQuery(() => db.userGoals.get('active'), []);
   const weightLogs = useLiveQuery(() => db.weightLogs.toArray(), []);
 
@@ -124,7 +84,7 @@ export default function HomePage() {
     !userGoals?.profile &&
     userGoals?.targetMode !== 'custom';
 
-  const activeGoals = userGoals ?? FALLBACK_GOALS;
+  const activeGoals = userGoals ?? DEFAULT_GOALS;
   const weightUnit: 'kg' | 'lb' = resolveUnitSystem(activeGoals) === 'imperial' ? 'lb' : 'kg';
   const resolvedActiveGoals = useMemo(() => resolveGoalsForDate(activeGoals, activeDate), [activeGoals, activeDate]);
   const safeRangeLogs = useMemo(() => rangeLogs ?? [], [rangeLogs]);
@@ -218,7 +178,7 @@ export default function HomePage() {
       showUndoToast({
         message: `Removed ${entry.name}`,
         onUndo: async () => {
-          await db.foodLogs.put(snapshot);
+          await db.foodLogs.put(markRestored(snapshot));
         },
       });
     } catch (err) {
@@ -456,7 +416,7 @@ export default function HomePage() {
                   </div>
                 </div>
 
-                {hasLoadedOnce && rangeLogs === undefined ? (
+                {rangeLogs === undefined ? (
                   <FoodRowSkeleton count={3} />
                 ) : (
                   <DiaryEntriesView

@@ -110,9 +110,9 @@ export function MacroBentoGrid({ summary, weeklyDays = [], onSelectDate, classNa
 
   const weeklySummaryRows = [
     { metric: calories, unit: 'kcal', unitCls: 'font-normal text-muted-foreground', targetSuffix: '' },
-    { metric: protein, unit: 'P', unitCls: 'font-semibold text-[var(--macro-protein)]', targetSuffix: 'g' },
-    { metric: fat, unit: 'F', unitCls: 'font-semibold text-[var(--macro-fat)]', targetSuffix: 'g' },
-    { metric: carbs, unit: 'C', unitCls: 'font-semibold text-[var(--macro-carbs)]', targetSuffix: 'g' },
+    { metric: protein, unit: 'P', unitCls: 'font-semibold text-[var(--macro-protein-text)]', targetSuffix: 'g' },
+    { metric: fat, unit: 'F', unitCls: 'font-semibold text-[var(--macro-fat-text)]', targetSuffix: 'g' },
+    { metric: carbs, unit: 'C', unitCls: 'font-semibold text-[var(--macro-carbs-text)]', targetSuffix: 'g' },
   ];
 
   return (
